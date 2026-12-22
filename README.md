@@ -121,7 +121,8 @@ npm start      # production
    - A **Node.js web service** (runs `npm install && prisma generate && prisma migrate deploy && npm start`)
    - A **PostgreSQL database** (auto-connected via `DATABASE_URL`)
 4. Add your environment variables in Render Dashboard → **Environment**:
-   - `ANTHROPIC_API_KEY`
+   - `NEXGEN_API_KEY` (an `nxr_sk_` key from nexgenaiconsole.com > API Keys; `NEXGEN_BASE_URL` and `NEXGEN_MODEL` have defaults in `render.yaml`)
+   - `ANTHROPIC_API_KEY` (optional fallback only)
    - `STRIPE_SECRET_KEY`
    - `STRIPE_WEBHOOK_SECRET`
    - `STRIPE_PRICE_SOLO`, `STRIPE_PRICE_FIRM`, `STRIPE_PRICE_GOVERNMENT`
