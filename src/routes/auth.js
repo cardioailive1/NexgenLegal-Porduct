@@ -27,7 +27,7 @@ function sanitizeUser(user) {
 // ── SIGN UP ───────────────────────────────────────────────────────
 router.post('/signup', authLimiter,
   [
-    body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
+    body('email').trim().isEmail().withMessage('Valid email required').normalizeEmail(),
     body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters'),
     body('name').trim().notEmpty().withMessage('Name required'),
     body('privacyAgreed').equals('true').withMessage('Privacy Policy agreement required'),
@@ -56,12 +56,12 @@ router.post('/signup', authLimiter,
 // ── SIGN IN ───────────────────────────────────────────────────────
 router.post('/signin', authLimiter,
   [
-    body('email').isEmail().normalizeEmail(),
-    body('password').notEmpty(),
+    body('email').trim().isEmail().withMessage('Enter a valid email address.').normalizeEmail(),
+    body('password').notEmpty().withMessage('Enter your password.'),
   ],
   async (req, res) => {
     const errors = validationResult(req);
-    if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+    if (!errors.isEmpty()) return res.status(400).json({ error: errors.array()[0].msg, errors: errors.array() });
     const { email, password } = req.body;
     try {
       const user = await prisma.user.findUnique({ where: { email } });
