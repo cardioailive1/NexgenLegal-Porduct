@@ -1782,7 +1782,7 @@ async function authSignUp() {
 }
 
 async function authSignIn() {
-  var email = (document.getElementById('siEmail') || {}).value || '';
+  var email = ((document.getElementById('siEmail') || {}).value || '').trim();
   var pass  = (document.getElementById('siPass')  || {}).value || '';
   if (!email || !email.includes('@')) { authMsg('authMsgIn', 'Enter a valid email', 'err'); return; }
   if (!pass)                          { authMsg('authMsgIn', 'Enter your password', 'err'); return; }
@@ -1796,8 +1796,8 @@ async function authSignIn() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: email, password: pass }),
     });
-    var data = await resp.json();
-    if (!resp.ok) { authMsg('authMsgIn', data.error || 'Sign in failed.', 'err'); return; }
+    var data = await resp.json().catch(function(){return {};});
+    if (!resp.ok) { authMsg('authMsgIn', data.error || (data.errors && data.errors[0] && data.errors[0].msg) || 'Sign in failed (' + resp.status + ').', 'err'); return; }
     if (data.mfaRequired) {
       document.getElementById('authWall').classList.add('hidden');
       mfaShow({ id: data.userId, email: email });
