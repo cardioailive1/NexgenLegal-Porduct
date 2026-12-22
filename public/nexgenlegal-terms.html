@@ -3,46 +3,40 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="color-scheme" content="dark light"/>
-<meta name="theme-color" content="#0B1737"/>
+<meta name="theme-color" content="#021830"/>
 <script>(function(){try{var t=localStorage.getItem("ngl_theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark";}document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Terms of Use | NexGenLegal — Corverxis Technologies</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
   color-scheme:dark;
-  --navy:#0B1737;--deep:#08112B;--surface:#0F1E42;--panel:#132650;--lift:#1B3265;
-  --ac:0,200,255;
-  --b:rgba(130,190,255,.09);--b2:rgba(130,190,255,.17);--b3:rgba(130,190,255,.3);
-  --text:#F2F6FC;--dim:#9DB8D2;--muted:#7F9CB8;
-  --accent:#19CCFF;--accent2:#0A95D6;--accentd:rgba(var(--ac),.13);
-  --on-accent:#03111F;
-  --nav-bg:rgba(11,23,55,.72);--glass:rgba(15,30,66,.55);--overlay:rgba(5,10,28,.86);
-  --hover:var(--hover);--doc-p:rgba(242,246,252,.86);
-  --shadow:rgba(0,0,0,.55);--ok:#19E39A;--err:#FF7A7A;
-  --hero-glow-1:rgba(0,180,255,.38);--hero-glow-2:rgba(0,120,255,.24);--hero-glow-3:rgba(70,60,220,.2);
-  --grid-line:rgba(120,190,255,.07);
-  --serif:'Playfair Display',Georgia,serif;
-  --mono:'DM Mono',monospace;
-  --body:'DM Sans',-apple-system,sans-serif;
-  --r-sm:8px;--r-md:12px;--r-lg:18px;--r-xl:24px;
-  --ease:cubic-bezier(.22,1,.36,1);
+  /* Corverxis palette — shared with NexgenAI Search */
+  --bg:#021830;--sunk:#01111f;--panelc:#08294a;--hoverc:#0c3357;--line:#17415f;--edge:#4f7f97;
+  --ink:#fff;--txt:#dbeaf2;--mute:#97bacb;--link:#02d3fc;--mark:#02d3fc;--bars:#0a9ac0;
+  --mesh1:#062746;--mesh2:#08345a;--mesh3:#0a4569;
+  --btn:#02d3fc;--btnink:#021830;--btnhover:#7ce9ff;
+  --ok:#5fe3b0;--warn:#ffc857;--err:#ff9a91;--shade:rgba(0,8,18,.72);--lift-sh:0 18px 50px rgba(0,8,20,.55);
+  /* legacy names used throughout the existing markup */
+  --navy:var(--bg);--deep:var(--sunk);--surface:var(--panelc);--panel:var(--sunk);--lift:var(--hoverc);
+  --b:var(--line);--b2:var(--edge);--b3:var(--edge);
+  --text:var(--ink);--dim:var(--txt);--muted:var(--mute);
+  --accent:var(--link);--accent2:var(--bars);--accentd:rgba(2,211,252,.12);--ac:2,211,252;
+  --on-accent:var(--btnink);--hover:var(--hoverc);--doc-p:var(--txt);--shadow:rgba(0,8,20,.55);
+  --nav-bg:rgba(2,24,48,.88);--glass:var(--panelc);--overlay:var(--shade);
+  --serif:'Archivo',Verdana,sans-serif;--mono:'Archivo',Verdana,sans-serif;--body:'Archivo',Verdana,sans-serif;
+  --hex:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
 }
 :root[data-theme="light"]{
   color-scheme:light;
-  --navy:#F5F8FD;--deep:#ECF1F9;--surface:#FFFFFF;--panel:#F0F4FA;--lift:#E6EDF8;
-  --ac:0,102,184;
-  --b:rgba(13,35,80,.08);--b2:rgba(13,35,80,.15);--b3:rgba(13,35,80,.26);
-  --text:#0B1530;--dim:#3B5272;--muted:#5A7292;
-  --accent:#0066B8;--accent2:#004F94;--accentd:rgba(0,102,184,.09);
-  --on-accent:#FFFFFF;
-  --nav-bg:rgba(255,255,255,.78);--glass:rgba(255,255,255,.72);--overlay:rgba(226,234,247,.88);
-  --hover:rgba(13,35,80,.05);--doc-p:rgba(11,21,48,.86);
-  --shadow:rgba(20,40,90,.16);--ok:#047857;--err:#C62828;
-  --hero-glow-1:rgba(0,140,255,.22);--hero-glow-2:rgba(var(--ac),.18);--hero-glow-3:rgba(110,90,255,.14);
-  --grid-line:rgba(13,35,80,.06);
+  --bg:#eef5f9;--sunk:#fff;--panelc:#fff;--hoverc:#e1edf4;--line:#c8dae5;--edge:#7393a5;
+  --ink:#021830;--txt:#1b3a50;--mute:#48677a;--link:#006683;--mark:#0089aa;--bars:#0089aa;
+  --mesh1:#dcebf3;--mesh2:#cbe2ed;--mesh3:#b5d7e6;
+  --btn:#021830;--btnink:#fff;--btnhover:#0b3a5c;
+  --ok:#0a7049;--warn:#855300;--err:#b3261e;--shade:rgba(2,24,48,.42);--lift-sh:0 18px 50px rgba(2,24,48,.2);
+  --accentd:rgba(0,102,131,.09);--ac:0,102,131;--shadow:rgba(2,24,48,.2);
+  --nav-bg:rgba(238,245,249,.9);
 }
 html{scroll-behavior:smooth}
 body{background:var(--navy);color:var(--text);font-family:var(--body);font-size:15px;line-height:1.75;overflow-x:hidden}
@@ -81,23 +75,26 @@ footer{border-top:1px solid var(--b);padding:28px;display:flex;align-items:cente
 .footer-text{font-family:var(--mono);font-size:9.5px;color:var(--muted)}
 @media(max-width:600px){.toc ol{grid-template-columns:1fr}nav{padding:0 16px}}
 
-/* UI 3.0 */
-body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transition:background-color .35s,color .35s}
-::selection{background:rgba(var(--ac),.28)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
-nav{background:var(--nav-bg)!important;-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px)}
-.nav-back{border-radius:10px;transition:all .2s}
-.nav-back:hover{background:var(--hover)}
-.nav-logo{border-radius:8px}
-h1,h2{font-weight:700;text-wrap:balance}
-.toc{border-radius:16px;box-shadow:0 12px 32px -18px var(--shadow)}
-.theme-toggle{position:relative;width:38px;height:38px;border-radius:11px;border:1px solid var(--b2);background:var(--surface);color:var(--dim);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:color .2s,border-color .2s,transform .25s cubic-bezier(.22,1,.36,1)}
-.theme-toggle:hover{color:var(--accent);border-color:rgba(var(--ac),.5);transform:translateY(-1px)}
-.theme-toggle svg{position:absolute;width:18px;height:18px;transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .3s}
-.theme-toggle .i-sun{opacity:0;transform:rotate(-90deg) scale(.4)}
-:root[data-theme="light"] .theme-toggle .i-sun{opacity:1;transform:none}
-:root[data-theme="light"] .theme-toggle .i-moon{opacity:0;transform:rotate(90deg) scale(.4)}
-html.theme-anim *{transition:background-color .35s,border-color .35s,color .35s!important}
+
+/* UI 4.0 — Corverxis system */
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:Archivo;src:url(fonts/archivo-ext.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+body{font-family:Archivo,Verdana,sans-serif;font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased}
+::selection{background:color-mix(in srgb,var(--mark) 35%,transparent)}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px;border-radius:6px}
+nav{background:var(--nav-bg)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav-product,h1,h2{font-family:Archivo,Verdana,sans-serif;font-stretch:125%;font-weight:750;color:var(--ink);letter-spacing:-.015em;text-wrap:balance}
+.nav-product{font-size:18px;font-weight:800}
+.eyebrow,.toc-title{font-family:Archivo,sans-serif!important;font-size:13px!important;font-weight:650;letter-spacing:.14em!important;color:var(--link)!important}
+.updated,.nav-back,.toc .n,h2 .n{font-family:Archivo,sans-serif}
+.nav-back{height:40px;display:inline-flex;align-items:center;border-radius:10px;font-size:14.5px;font-weight:550;border:1px solid var(--edge);color:var(--ink);transition:background-color .15s}.nav-back:hover{background:var(--hover);color:var(--ink)}
+.toc{background:var(--surface);border:1px solid var(--line);border-radius:16px}
+h2 .n{border-radius:0;clip-path:var(--hex);width:34px;height:38px;background:var(--hover);border:0;color:var(--link)}
+.toc .n{color:var(--link)}
+.theme-toggle{position:relative;width:40px;height:40px;border-radius:10px;border:1px solid var(--edge);background:transparent;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.theme-toggle:hover{background:var(--hover)}
+.theme-toggle svg{position:absolute;width:19px;height:19px}.theme-toggle .i-sun{display:none}
+:root[data-theme="light"] .theme-toggle .i-sun{display:block}:root[data-theme="light"] .theme-toggle .i-moon{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{nav,.theme-toggle{display:none!important}}
 </style>
@@ -282,6 +279,6 @@ html.theme-anim *{transition:background-color .35s,border-color .35s,color .35s!
   <div class="footer-text">&copy; 2026 Corverxis Technologies Ltd. All rights reserved. &nbsp;&middot;&nbsp; NexGenLegal is a product of Corverxis Technologies Ltd.</div>
 </footer>
 
-<script>(function(){var r=document.documentElement;function paint(t,a){if(a){r.classList.add("theme-anim");setTimeout(function(){r.classList.remove("theme-anim")},450)}r.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="light"?"#F5F8FD":"#0B1737");var l=t==="light"?"Switch to dark mode":"Switch to light mode";document.querySelectorAll(".theme-toggle").forEach(function(b){b.setAttribute("aria-label",l);b.setAttribute("title",l)})}paint(r.getAttribute("data-theme")==="light"?"light":"dark",false);document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".theme-toggle");if(!b)return;var n=r.getAttribute("data-theme")==="light"?"dark":"light";paint(n,true);try{localStorage.setItem("ngl_theme",n)}catch(x){}})})();</script>
+<script>(function(){var r=document.documentElement;function paint(t,a){if(a){r.classList.add("theme-anim");setTimeout(function(){r.classList.remove("theme-anim")},450)}r.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="light"?"#eef5f9":"#021830");var l=t==="light"?"Switch to dark mode":"Switch to light mode";document.querySelectorAll(".theme-toggle").forEach(function(b){b.setAttribute("aria-label",l);b.setAttribute("title",l)})}paint(r.getAttribute("data-theme")==="light"?"light":"dark",false);document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".theme-toggle");if(!b)return;var n=r.getAttribute("data-theme")==="light"?"dark":"light";paint(n,true);try{localStorage.setItem("ngl_theme",n)}catch(x){}})})();</script>
 </body>
 </html>
