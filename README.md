@@ -123,6 +123,8 @@ npm start      # production
 4. Add your environment variables in Render Dashboard → **Environment**:
    - `NEXGEN_API_KEY` (an `nxr_sk_` key from nexgenaiconsole.com > API Keys; `NEXGEN_BASE_URL` and `NEXGEN_MODEL` have defaults in `render.yaml`)
    - `COURTLISTENER_TOKEN` (optional but recommended: a free token from courtlistener.com, Profile > API. Turns on the case-law part of the citation check; U.S. Code and C.F.R. citations are checked without it)
+   - `PISTE_CLIENT_ID` and `PISTE_CLIENT_SECRET` (optional: a free account at piste.gouv.fr. Turns on French code-article checks via Légifrance and Cour de cassation checks via Judilibre)
+   - `CANLII_API_KEY` (optional: a key requested from CanLII. Turns on Canadian neutral-citation checks. Federal Acts are checked without it. Confirm CanLII's terms allow this use before applying)
    - `ANTHROPIC_API_KEY` (optional fallback only)
    - `STRIPE_SECRET_KEY`
    - `STRIPE_WEBHOOK_SECRET`

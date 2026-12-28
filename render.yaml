@@ -24,6 +24,12 @@ services:
         sync: false          # nxr_sk_... created in the NexGen Console > API Keys
       - key: COURTLISTENER_TOKEN
         sync: false          # free token from courtlistener.com (Profile > API); enables the case-law citation check
+      - key: PISTE_CLIENT_ID
+        sync: false          # free PISTE account (piste.gouv.fr); enables French article and Cour de cassation checks
+      - key: PISTE_CLIENT_SECRET
+        sync: false
+      - key: CANLII_API_KEY
+        sync: false          # optional; CanLII key for Canadian neutral-citation checks
       - key: NEXGEN_MODEL
         value: nexgen-pro-v1
       - key: ANTHROPIC_API_KEY

@@ -127,6 +127,105 @@ const by = r => Object.fromEntries(r.items.map(i => [i.citation, i.status]));
   // no AU case is ever looked up automatically
   assert.ok(!routes.some(x => /austlii/.test(String(x.re))));
 
+  // ── Canada ───────────────────────────────────────────────────────
+  const ca = cit.ca;
+  const LEGIS = '<ActsRegsList><Acts><Act><UniqueId>C-46</UniqueId><OfficialNumber>C-46</OfficialNumber><Language>en</Language><LinkToHTMLToC>https://laws-lois.justice.gc.ca/eng/acts/C-46/</LinkToHTMLToC><Title>Criminal Code</Title></Act><Act><UniqueId>C-44</UniqueId><OfficialNumber>C-44</OfficialNumber><Title>Canada Business Corporations Act</Title><LinkToHTMLToC>https://laws-lois.justice.gc.ca/eng/acts/C-44/</LinkToHTMLToC></Act></Acts></ActsRegsList>';
+  reset(); ca.__resetLegis(); delete process.env.CANLII_API_KEY;
+  routes.push({ re: /Legis\.xml/, status: 200, body: LEGIS });
+  r = await cit.verifyDocument('Criminal Code, RSC 1985, c C-46 and Canada Business Corporations Act, RSC 1985, c C-46, plus Old Act, RSC 1985, c X-99. R v Jordan, 2016 SCC 27.', { jurisdiction: 'Canada' });
+  b = by(r);
+  assert.strictEqual(b['Criminal Code, RSC 1985, c C-46'], 'verified');
+  assert.strictEqual(b['Canada Business Corporations Act, RSC 1985, c C-46'], 'mismatch');
+  assert.strictEqual(b['Old Act, RSC 1985, c X-99'], 'unchecked');          // never "not found": it may be repealed
+  assert.strictEqual(b['2016 SCC 27'], 'unchecked');                        // no CanLII key -> listed only
+  assert.ok(!routes.some(x => /canlii/.test(String(x.re))));
+  // with a key: neutral citation checked, wrong name flagged, missing reported
+  process.env.CANLII_API_KEY = 'k';
+  reset(); ca.__resetLegis();
+  routes.push({ re: /caseBrowse\/en\/csc-scc\/2016scc27/, json: { title: 'R v Jordan', citation: '2016 SCC 27', url: 'https://www.canlii.org/x' } });
+  routes.push({ re: /caseBrowse\/en\/csc-scc\/2099scc1/, status: 404 });
+  r = await cit.verifyDocument('R v Jordan, 2016 SCC 27. Smith v Brown, 2016 SCC 27. Ghost v Nobody, 2099 SCC 1.');
+  b = by(r);
+  assert.strictEqual(b['2016 SCC 27'], 'verified');
+  assert.strictEqual(b['2099 SCC 1'], 'not_found');
+  r = await cit.verifyDocument('Smith v Brown, 2016 SCC 27.');
+  assert.strictEqual(r.items[0].status, 'mismatch');
+  delete process.env.CANLII_API_KEY;
+  // an unreadable Legis list -> unchecked, not an error
+  reset(); ca.__resetLegis(); routes.push({ re: /Legis\.xml/, status: 500 });
+  r = await cit.verifyDocument('Criminal Code, RSC 1985, c C-46.');
+  assert.strictEqual(r.items[0].status, 'unchecked');
+
+  // ── France ───────────────────────────────────────────────────────
+  const fr = cit.fr;
+  const FR_TEXT = "Aux termes de l'article 1240 du Code civil et de l'article L. 9999-9 du Code du travail ; Cass. civ. 1re, 5 mars 2020, n° 18-25.123 ; Cass. soc., n° 20-12.345.";
+  delete process.env.PISTE_CLIENT_ID; delete process.env.PISTE_CLIENT_SECRET; fr.__resetToken();
+  reset();
+  r = await cit.verifyDocument(FR_TEXT);
+  assert.ok(r.items.filter(i => i.jurisdiction === 'FR').length === 4 && r.items.filter(i => i.jurisdiction === 'FR').every(i => i.status === 'unchecked'));
+  process.env.PISTE_CLIENT_ID = 'id'; process.env.PISTE_CLIENT_SECRET = 'secret';
+  const realPost = axios.post;
+  axios.post = async (url, body) => {
+    if (/oauth/.test(url)) return { status: 200, data: { access_token: 'tkn', expires_in: 3600 } };
+    const num = body.recherche.champs[0].criteres[0].valeur;
+    if (num === '1240') return { status: 200, data: { results: [{ sections: [{ extracts: [{ id: 'LEGIARTI000032041571', num: '1240' }] }] }] } };
+    return { status: 200, data: { results: [] } };
+  };
+  reset();
+  routes.push({ re: /judilibre.*18-25\.123/, json: { results: [{ id: 'abc123', number: '18-25.123', jurisdiction: 'cc', chamber: 'civ1', decision_date: '2020-03-05' }] } });
+  routes.push({ re: /judilibre.*20-12\.345/, json: { results: [{ id: 'zzz', number: '99-99.999' }] } });
+  r = await cit.verifyDocument(FR_TEXT);
+  b = by(r);
+  assert.strictEqual(b['art. 1240 du Code civil'], 'verified');
+  assert.strictEqual(b['art. L. 9999-9 du Code du travail'], 'unchecked');   // never "not found"
+  assert.strictEqual(b['pourvoi n° 18-25.123'], 'verified');
+  assert.strictEqual(b['pourvoi n° 20-12.345'], 'unchecked');                // a miss is not proof of absence
+  assert.ok(/legifrance\.gouv\.fr\/codes\/article_lc\/LEGIARTI000032041571/.test(r.items.find(i => i.citation === 'art. 1240 du Code civil').url));
+  axios.post = realPost; fr.__resetToken();
+  delete process.env.PISTE_CLIENT_ID; delete process.env.PISTE_CLIENT_SECRET;
+
+  // ── International ────────────────────────────────────────────────
+  reset();
+  routes.push({ re: /cases_e\/ds27_e\.htm/, status: 200, body: '<title>DS27: European Communities - Bananas</title>' });
+  routes.push({ re: /cases_e\/ds999_e\.htm/, status: 404 });
+  routes.push({ re: /cases_e\/ds5_e\.htm/, status: 200, body: '<html>Something went wrong</html>' });
+  r = await cit.verifyDocument('Article 31 of the Vienna Convention on the Law of Treaties; Article 2(4) of the UN Charter; Rome Statute, art 200; VCLT Article 86; Article 8 bis of the Rome Statute. WTO Appellate Body: DS27, DS999 and DS5. ICJ Reports 1986, p. 14. ICSID Case No. ARB/07/5. S/RES/1973.');
+  b = by(r);
+  assert.strictEqual(b['Article 31, Vienna Convention on the Law of Treaties'], 'verified');
+  assert.strictEqual(b['Article 2(4), UN Charter'], 'verified');
+  assert.strictEqual(b['Article 200, Rome Statute'], 'not_found');
+  assert.strictEqual(b['Article 86, Vienna Convention on the Law of Treaties'], 'not_found');
+  assert.strictEqual(b['Article 8 bis, Rome Statute'], 'unchecked');
+  assert.strictEqual(b['WTO dispute DS27'], 'verified');
+  assert.strictEqual(b['WTO dispute DS999'], 'not_found');
+  assert.strictEqual(b['WTO dispute DS5'], 'unchecked');                    // a page that does not name the dispute cannot pass
+  assert.strictEqual(b['ICJ Reports 1986, p. 14'], 'unchecked');
+  assert.strictEqual(b['ICSID Case No. ARB/07/5'], 'unchecked');
+  assert.strictEqual(b['S/RES/1973'], 'unchecked');
+  assert.ok(r.items.filter(i => i.jurisdiction === 'INT').length >= 11);
+
+  // ── Ghana, Nigeria, South Africa, Kenya, India: listed, never checked ──
+  reset();
+  const manualText = 'Republic v High Court [2017] GHASC 21; Companies Act, 2019 (Act 992). Ibrahim v State (2019) 12 NWLR (Pt. 1700) 123. S v Makwanyane [1995] ZACC 3; Companies Act 71 of 2008. Republic v KRA [2021] KESC 12; Employment Act, 2007. AIR 2017 SC 4161; (2017) 10 SCC 1; Bharatiya Nyaya Sanhita, 2023.';
+  r = await cit.verifyDocument(manualText, { jurisdiction: 'multi' });
+  const mj = c => r.items.filter(i => i.jurisdiction === c).map(i => i.citation);
+  assert.deepStrictEqual(mj('GH').sort(), ['Companies Act, 2019 (Act 992)', '[2017] GHASC 21'].sort());
+  assert.deepStrictEqual(mj('NG'), ['(2019) 12 NWLR (Pt. 1700) 123']);
+  assert.deepStrictEqual(mj('ZA'), ['[1995] ZACC 3']);                     // "Act 71 of 2008" needs a South African hint
+  assert.deepStrictEqual(mj('KE'), ['[2021] KESC 12']);                    // "Employment Act, 2007" needs a Kenyan hint
+  assert.deepStrictEqual(mj('IN').sort(), ['(2017) 10 SCC 1', 'AIR 2017 SC 4161', 'Bharatiya Nyaya Sanhita, 2023'].sort());
+  assert.ok(['GH', 'NG', 'ZA', 'KE', 'IN'].every(c => r.items.filter(i => i.jurisdiction === c).every(i => i.status === 'unchecked' && /^https:\/\//.test(i.url))));
+  r = await cit.verifyDocument('Companies Act 71 of 2008. Employment Act, 2007.', { jurisdiction: 'South Africa' });
+  assert.deepStrictEqual(r.items.filter(i => i.jurisdiction === 'ZA').map(i => i.citation), ['Companies Act 71 of 2008']);
+  r = await cit.verifyDocument('Employment Act, 2007.', { jurisdiction: 'Kenya' });
+  assert.deepStrictEqual(r.items.filter(i => i.jurisdiction === 'KE').map(i => i.citation), ['Employment Act, 2007']);
+  // none of these five countries is ever fetched
+  const seen = [];
+  const g0 = axios.get; axios.get = async (u, c) => { seen.push(u); return g0(u, c); };
+  await cit.verifyDocument(manualText, { jurisdiction: 'Ghana' });
+  axios.get = g0;
+  assert.ok(!seen.some(u => /ghalii|nigerialii|saflii|lawlibrary|kenyalaw|indiankanoon|indiacode/.test(u)));
+
   // nothing cited -> empty
   r = await cit.verifyDocument('This Agreement is made between the parties.');
   assert.strictEqual(r.items.length, 0);
