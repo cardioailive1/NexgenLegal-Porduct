@@ -830,7 +830,7 @@ footer a{color:var(--link)}
     <div class="feat-item"><div class="feat-icon">⚖️</div><div class="feat-title">NexGen Ultra AI</div><div class="feat-desc">NexGen Ultra is Corverxis Technologies' flagship AI engine — purpose-built for legal and government documentation across 180+ jurisdictions.</div></div>
     <div class="feat-item"><div class="feat-icon">🔍</div><div class="feat-title">Citation &amp; Precedent</div><div class="feat-desc">Automatic citation formatting — Bluebook, OSCOLA, APA, AGLC, and jurisdiction-specific citation styles.</div></div>
     <div class="feat-item"><div class="feat-icon">🌐</div><div class="feat-title">Multi-Language</div><div class="feat-desc">Generate documents in English, French, Spanish, Portuguese, Arabic, and other official UN languages simultaneously.</div></div>
-    <div class="feat-item"><div class="feat-icon">🔒</div><div class="feat-title">Attorney-Client Privilege</div><div class="feat-desc">SOC 2 Type II certified. Zero data retention. Documents never used for training. Full encryption at rest and in transit.</div></div>
+    <div class="feat-item"><div class="feat-icon">🔒</div><div class="feat-title">Attorney-Client Privilege</div><div class="feat-desc">Encrypted in transit and at rest. Saved documents are kept only until you delete them. Your documents are never used to train AI models. Security controls follow SOC 2 principles; independent audit not yet completed.</div></div>
     <div class="feat-item"><div class="feat-icon">📋</div><div class="feat-title">Clause Library</div><div class="feat-desc">10,000+ pre-approved legal clauses. Mix, match, and customise — boilerplate to bespoke in seconds.</div></div>
     <div class="feat-item"><div class="feat-icon">✍️</div><div class="feat-title">E-Signature Ready</div><div class="feat-desc">Generated documents are immediately ready for DocuSign, Adobe Sign, or jurisdiction-specific e-signature platforms.</div></div>
     <div class="feat-item"><div class="feat-icon">🔄</div><div class="feat-title">Version Control</div><div class="feat-desc">Track changes, compare drafts, manage amendments, and maintain full audit trails for every document.</div></div>
@@ -2747,6 +2747,7 @@ function autoConfirmAndLaunch() {
           <tr><td>Payment processor (Stripe)</td><td>Processing subscription payments — Stripe's own privacy policy governs card data</td></tr>
           <tr><td>Cloud infrastructure providers</td><td>Hosting the platform and securely storing account data</td></tr>
           <tr><td>AI model provider</td><td>Generating document content from your prompts in real time</td></tr>
+          <tr><td>Public legal-source services (CourtListener)</td><td>Checking US case citations in generated documents: the document text is sent so citations can be found. Other sources receive citation references only</td></tr>
           <tr><td>Legal authorities</td><td>Only where required by valid legal process, subpoena, or court order</td></tr>
         </table>
       </div>
@@ -2814,7 +2815,7 @@ function autoConfirmAndLaunch() {
       <div class="pm-footer">&copy; 2026 Corverxis Technologies Ltd. All rights reserved. NexGenLegal is a product of Corverxis Technologies Ltd.</div>
     </div>
     <div class="privacy-modal-footer" style="flex-direction:column;gap:10px">
-      <div style="font-family:var(--mono);font-size:9px;color:var(--muted)">Also see: <a href="nexgenlegal-terms.html" target="_blank" style="color:var(--accent)">Terms of Use</a></div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted)">Also see: <a href="nexgenlegal-terms.html" target="_blank" style="color:var(--accent)">Terms of Use</a> · <a href="nexgenlegal-dpa.html" target="_blank" style="color:var(--accent)">Data Processing Agreement</a></div>
       <button class="auth-btn" style="max-width:260px;margin:0" onclick="closePrivacyModal()">Close &amp; Return to Sign Up &#x2192;</button>
     </div>
   </div>
@@ -2873,7 +2874,8 @@ function autoConfirmAndLaunch() {
     ['Modules','Jump to',go('modules')],['Documents','Jump to',go('documents')],['Jurisdictions','Jump to',go('jurisdictions')],['Pricing','Jump to',go('pricing')],
     ['Toggle light / dark mode','Theme',function(){window.toggleTheme();}],
     ['Privacy Policy','Legal',function(){location.href='nexgenlegal-privacy.html';}],
-    ['Terms of Use','Legal',function(){location.href='nexgenlegal-terms.html';}]
+    ['Terms of Use','Legal',function(){location.href='nexgenlegal-terms.html';}],
+    ['Data Processing Agreement','Legal',function(){location.href='nexgenlegal-dpa.html';}]
   ];}
   function render(){
     var q=inp.value.trim().toLowerCase();
