@@ -64,7 +64,7 @@ The document should be ready for attorney review. Do not use placeholder text.`;
         const ping2 = setInterval(() => { try { res.write(': keep-alive\n\n'); } catch (_) {} }, 5000);
         try {
           const report = await Promise.race([
-            citations.verifyDocument(fullContent),
+            citations.verifyDocument(fullContent, { jurisdiction }),
             new Promise((resolve) => setTimeout(() => resolve(null), 25000)),
           ]);
           if (report && report.items.length) res.write(`data: ${JSON.stringify({ verification: report })}\n\n`);

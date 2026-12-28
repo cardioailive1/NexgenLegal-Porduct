@@ -614,7 +614,7 @@ footer a{color:var(--link)}
 .ldp-verify ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.ldp-verify li{display:flex;gap:10px;align-items:flex-start}
 .ldp-verify .vb{flex:none;min-width:92px;text-align:center;font-size:10.5px;font-weight:700;border-radius:99px;padding:2px 8px;border:1px solid var(--line)}
 .ldp-verify .vb.ok{color:#2fd08f;border-color:rgba(47,208,143,.45)}.ldp-verify .vb.bad{color:#FF6B6B;border-color:rgba(255,107,107,.5)}.ldp-verify .vb.warn{color:#e0a43a;border-color:rgba(224,164,58,.5)}.ldp-verify .vb.dim{color:var(--muted)}
-.ldp-verify .vc small{display:block;color:var(--muted)}.ldp-verify .vc i{color:var(--muted);font-style:normal;margin-left:6px}.ldp-verify a{color:var(--link)}
+.ldp-verify .vc small{display:block;color:var(--muted)}.ldp-verify .vc .vj{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.5px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-right:7px}.ldp-verify .vsrc{opacity:.8;font-size:11px}.ldp-verify .vc i{color:var(--muted);font-style:normal;margin-left:6px}.ldp-verify a{color:var(--link)}
 </style>
 </head>
 <body>
@@ -1446,7 +1446,7 @@ function ldpVerifyHtml(v){
   var html='<div class="ldp-verify" role="region" aria-label="Citation check"><div class="vh"><span class="vt">Citation check</span>'+head+'</div><div class="vs">'+esc(counts)+'. Checked against '+esc(String(v.scope).replace(/\.$/,''))+'. Confirms a citation exists, not that it supports the argument: review every authority before use.'+(v.caseLawConfigured===false?' Case-law checking is not switched on for this server yet.':'')+'</div><ul>';
   rows.forEach(function(i){var l=L[i.status]||L.unchecked;
     var name=i.url?'<a href="'+esc(i.url)+'" target="_blank" rel="noopener noreferrer">'+esc(i.citation)+'</a>':esc(i.citation);
-    html+='<li><span class="vb '+l[1]+'">'+l[0]+'</span><span class="vc">'+name+(i.caseName?' <i>'+esc(i.caseName)+'</i>':'')+(i.note&&i.status!=='verified'?'<small>'+esc(i.note)+'</small>':'')+'</span></li>';});
+    html+='<li><span class="vb '+l[1]+'">'+l[0]+'</span><span class="vc"><em class="vj">'+esc(i.jurisdiction||'')+'</em>'+name+(i.caseName?' <i>'+esc(i.caseName)+'</i>':'')+(i.note?'<small>'+esc(i.note)+'</small>':'')+(i.source&&i.status!=='unchecked'?'<small class="vsrc">Source: '+esc(i.source)+'</small>':'')+'</span></li>';});
   return html+'</ul></div>';
 }
 async function ldpGenerate(){
