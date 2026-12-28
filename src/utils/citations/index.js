@@ -31,7 +31,7 @@ async function verifyDocument(text, opts = {}) {
     scope: places.length ? places.map(p => SOURCES[p]).join('; ') : 'US, UK, EU and Australian primary sources',
     jurisdictions: places,
     caseLawConfigured,
-    summary: { total: items.length, verified: count('verified'), notFound: count('not_found'), mismatch: count('mismatch'), ambiguous: count('ambiguous'), unchecked: count('unchecked') },
+    summary: { total: items.length, verified: count('verified'), notFound: count('not_found'), mismatch: count('mismatch'), ambiguous: count('ambiguous'), unchecked: count('unchecked'), overruled: items.filter(i => i.overruledBy).length },
     items,
   };
 }

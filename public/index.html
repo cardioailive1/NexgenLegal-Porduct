@@ -1439,14 +1439,14 @@ function ldpVerifyHtml(v){
   var seen={},rows=[];
   v.items.forEach(function(i){var k=i.citation+'|'+i.status;if(seen[k])return;seen[k]=1;rows.push(i);});
   var order={not_found:0,mismatch:1,ambiguous:2,unchecked:3,verified:4};
-  rows.sort(function(a,b){return order[a.status]-order[b.status];});
-  var s=v.summary||{},bad=(s.notFound||0)+(s.mismatch||0);
+  rows.sort(function(a,b){return (a.overruledBy?-1:order[a.status])-(b.overruledBy?-1:order[b.status]);});
+  var s=v.summary||{},bad=(s.notFound||0)+(s.mismatch||0)+(s.overruled||0);
   var head=bad?'<b class="vbad">'+bad+' citation'+(bad>1?'s':'')+' need'+(bad>1?'':'s')+' attention</b>':'<b class="vok">No citation problems found</b>';
-  var counts=(s.verified||0)+' verified'+(s.notFound?' · '+s.notFound+' not found':'')+(s.mismatch?' · '+s.mismatch+' wrong case name':'')+(s.ambiguous?' · '+s.ambiguous+' ambiguous':'')+(s.unchecked?' · '+s.unchecked+' not checked':'');
+  var counts=(s.verified||0)+' verified'+(s.notFound?' · '+s.notFound+' not found':'')+(s.mismatch?' · '+s.mismatch+' wrong case name':'')+(s.ambiguous?' · '+s.ambiguous+' ambiguous':'')+(s.overruled?' · '+s.overruled+' overruled':'')+(s.unchecked?' · '+s.unchecked+' not checked':'');
   var html='<div class="ldp-verify" role="region" aria-label="Citation check"><div class="vh"><span class="vt">Citation check</span>'+head+'</div><div class="vs">'+esc(counts)+'. Checked against '+esc(String(v.scope).replace(/\.$/,''))+'. Confirms a citation exists, not that it supports the argument: review every authority before use.'+(v.caseLawConfigured===false?' Case-law checking is not switched on for this server yet.':'')+'</div><ul>';
-  rows.forEach(function(i){var l=L[i.status]||L.unchecked;
+  rows.forEach(function(i){var l=i.overruledBy?['Overruled','bad']:(L[i.status]||L.unchecked);
     var name=i.url?'<a href="'+esc(i.url)+'" target="_blank" rel="noopener noreferrer">'+esc(i.citation)+'</a>':esc(i.citation);
-    html+='<li><span class="vb '+l[1]+'">'+l[0]+'</span><span class="vc"><em class="vj">'+esc(i.jurisdiction||'')+'</em>'+name+(i.caseName?' <i>'+esc(i.caseName)+'</i>':'')+(i.note?'<small>'+esc(i.note)+'</small>':'')+(i.source&&i.status!=='unchecked'?'<small class="vsrc">Source: '+esc(i.source)+'</small>':'')+'</span></li>';});
+    html+='<li><span class="vb '+l[1]+'">'+l[0]+'</span><span class="vc"><em class="vj">'+esc(i.jurisdiction||'')+'</em>'+name+(i.caseName?' <i>'+esc(i.caseName)+'</i>':'')+(i.note?'<small>'+esc(i.note)+'</small>':'')+(typeof i.citedBy==='number'?'<small>Cited by '+i.citedBy.toLocaleString()+' later opinion'+(i.citedBy===1?'':'s')+'</small>':'')+(i.source&&i.status!=='unchecked'?'<small class="vsrc">Source: '+esc(i.source)+'</small>':'')+'</span></li>';});
   return html+'</ul></div>';
 }
 async function ldpGenerate(){

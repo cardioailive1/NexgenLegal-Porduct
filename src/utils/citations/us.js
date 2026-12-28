@@ -12,6 +12,7 @@
  * It never says "verified" unless a source confirmed it. Any network error, timeout or missing token is
  * reported as "unchecked", never as a pass.
  */
+const { overruledBy } = require('./overruled');
 const { axios, probe, mapLimit, nameAppearsBefore, surname, TIMEOUT } = require('./util');
 
 const CL_URL   = process.env.COURTLISTENER_URL || 'https://www.courtlistener.com/api/rest/v4/citation-lookup/';
@@ -89,7 +90,14 @@ async function lookupCases(text) {
         if (d.status === 200 && start >= 0 && c.case_name && !nameAppearsBefore(text, start, c.case_name)) {
           items.push({ ...base, status: 'mismatch', caseName: c.case_name, url, note: `This citation is a real case, but it is "${c.case_name}", not the case named beside it.` });
         } else {
-          items.push({ ...base, status: d.status === 300 ? 'ambiguous' : 'verified', caseName: c.case_name, url, note: d.status === 300 ? 'More than one case matches this citation.' : undefined });
+          const it = { ...base, status: d.status === 300 ? 'ambiguous' : 'verified', caseName: c.case_name, url, note: d.status === 300 ? 'More than one case matches this citation.' : undefined };
+          if (d.status === 200) {
+            // Treatment signals from free data: how many later opinions cite it, and a short list of overruled Supreme Court cases.
+            if (Number.isFinite(c.citation_count)) it.citedBy = c.citation_count;
+            const ob = overruledBy(it.citation);
+            if (ob) { it.overruledBy = ob; it.note = `Overruled by ${ob}.`; }
+          }
+          items.push(it);
         }
       } else if (d.status === 404) {
         items.push({ ...base, status: 'not_found', note: 'No case with this citation was found.' });

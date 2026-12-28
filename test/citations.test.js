@@ -30,7 +30,7 @@ const by = r => Object.fromEntries(r.items.map(i => [i.citation, i.status]));
 
   const text = 'Brown v. Board of Education, 347 U.S. 483 (1954). Smith v. Jones, 999 U.S. 1 (2020). Roe v. Wade, 410 U.S. 113 (1973). See 42 U.S.C. § 1983 and 42 U.S.C. § 99999.';
   clResponse = [
-    { citation: '347 U.S. 483', normalized_citations: ['347 U.S. 483'], start_index: text.indexOf('347 U.S.'), status: 200, clusters: [{ case_name: 'Brown v. Board of Education', absolute_url: '/opinion/1/brown/' }] },
+    { citation: '347 U.S. 483', normalized_citations: ['347 U.S. 483'], start_index: text.indexOf('347 U.S.'), status: 200, clusters: [{ case_name: 'Brown v. Board of Education', absolute_url: '/opinion/1/brown/', citation_count: 4321 }] },
     { citation: '999 U.S. 1', normalized_citations: ['999 U.S. 1'], start_index: text.indexOf('999 U.S.'), status: 404, clusters: [] },
     { citation: '410 U.S. 113', normalized_citations: ['410 U.S. 113'], start_index: text.indexOf('410 U.S.'), status: 200, clusters: [{ case_name: 'Miranda v. Arizona', absolute_url: '/opinion/2/miranda/' }] },
   ];
@@ -43,6 +43,14 @@ const by = r => Object.fromEntries(r.items.map(i => [i.citation, i.status]));
   assert.strictEqual(b['42 U.S.C. § 1983'], 'verified');
   assert.strictEqual(b['42 U.S.C. § 99999'], 'not_found');
   assert.deepStrictEqual(r.jurisdictions, ['US']);
+  assert.strictEqual(r.items.find(i => i.citation === '347 U.S. 483').citedBy, 4321);
+  assert.ok(!r.items.find(i => i.citation === '347 U.S. 483').overruledBy);
+  // a real, correctly named case on the overruled list is flagged, and still counts as existing
+  const roeText = 'Roe v. Wade, 410 U.S. 113 (1973).';
+  clResponse = [{ citation: '410 U.S. 113', normalized_citations: ['410 U.S. 113'], start_index: roeText.indexOf('410'), status: 200, clusters: [{ case_name: 'Roe v. Wade', absolute_url: '/opinion/3/roe/', citation_count: 90000 }] }];
+  r = await cit.verifyDocument(roeText, { jurisdiction: 'United States — Federal' });
+  assert.ok(/Dobbs/.test(r.items[0].overruledBy), JSON.stringify(r.items[0]));
+  assert.strictEqual(r.summary.overruled, 1);
 
   // source down -> unchecked, never verified
   reset(); clStatus = 500; route(/./, 503);
