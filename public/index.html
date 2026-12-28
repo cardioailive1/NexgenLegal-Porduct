@@ -608,6 +608,13 @@ footer a{color:var(--link)}
 .mesh .spin-b{animation-duration:32s;animation-direction:reverse}
 @keyframes meshspin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.mesh .spin{animation:none}}
+.ldp-verify{margin:28px 0 8px;border:1px solid var(--line);border-radius:12px;background:var(--sunk);padding:16px 18px;font-size:12.5px;line-height:1.5}
+.ldp-verify .vh{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}.ldp-verify .vt{font-family:var(--mono);font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
+.ldp-verify .vbad{color:#FF6B6B}.ldp-verify .vok{color:#2fd08f}.ldp-verify .vs{color:var(--muted);margin:6px 0 10px}
+.ldp-verify ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.ldp-verify li{display:flex;gap:10px;align-items:flex-start}
+.ldp-verify .vb{flex:none;min-width:92px;text-align:center;font-size:10.5px;font-weight:700;border-radius:99px;padding:2px 8px;border:1px solid var(--line)}
+.ldp-verify .vb.ok{color:#2fd08f;border-color:rgba(47,208,143,.45)}.ldp-verify .vb.bad{color:#FF6B6B;border-color:rgba(255,107,107,.5)}.ldp-verify .vb.warn{color:#e0a43a;border-color:rgba(224,164,58,.5)}.ldp-verify .vb.dim{color:var(--muted)}
+.ldp-verify .vc small{display:block;color:var(--muted)}.ldp-verify .vc .vj{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.5px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-right:7px}.ldp-verify .vsrc{opacity:.8;font-size:11px}.ldp-verify .vc i{color:var(--muted);font-style:normal;margin-left:6px}.ldp-verify a{color:var(--link)}
 </style>
 </head>
 <body>
@@ -1424,6 +1431,24 @@ function ldpExample(type,matter,jurisdiction){
   if(jur)Array.from(jur.options).forEach(function(o,i){if(o.text.indexOf(jurisdiction.split(' ')[0])===0)jur.selectedIndex=i;});
 }
 
+var _ldpVerify=null;
+function ldpVerifyHtml(v){
+  if(!v||!v.items||!v.items.length)return '';
+  function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  var L={verified:['Verified','ok'],not_found:['Not found','bad'],mismatch:['Wrong case name','bad'],ambiguous:['Several matches','warn'],unchecked:['Not checked','dim']};
+  var seen={},rows=[];
+  v.items.forEach(function(i){var k=i.citation+'|'+i.status;if(seen[k])return;seen[k]=1;rows.push(i);});
+  var order={not_found:0,mismatch:1,ambiguous:2,unchecked:3,verified:4};
+  rows.sort(function(a,b){return (a.overruledBy?-1:order[a.status])-(b.overruledBy?-1:order[b.status]);});
+  var s=v.summary||{},bad=(s.notFound||0)+(s.mismatch||0)+(s.overruled||0);
+  var head=bad?'<b class="vbad">'+bad+' citation'+(bad>1?'s':'')+' need'+(bad>1?'':'s')+' attention</b>':'<b class="vok">No citation problems found</b>';
+  var counts=(s.verified||0)+' verified'+(s.notFound?' · '+s.notFound+' not found':'')+(s.mismatch?' · '+s.mismatch+' wrong case name':'')+(s.ambiguous?' · '+s.ambiguous+' ambiguous':'')+(s.overruled?' · '+s.overruled+' overruled':'')+(s.unchecked?' · '+s.unchecked+' not checked':'');
+  var html='<div class="ldp-verify" role="region" aria-label="Citation check"><div class="vh"><span class="vt">Citation check</span>'+head+'</div><div class="vs">'+esc(counts)+'. Checked against '+esc(String(v.scope).replace(/\.$/,''))+'. Confirms a citation exists, not that it supports the argument: review every authority before use.'+(v.caseLawConfigured===false?' Case-law checking is not switched on for this server yet.':'')+'</div><ul>';
+  rows.forEach(function(i){var l=i.overruledBy?['Overruled','bad']:(L[i.status]||L.unchecked);
+    var name=i.url?'<a href="'+esc(i.url)+'" target="_blank" rel="noopener noreferrer">'+esc(i.citation)+'</a>':esc(i.citation);
+    html+='<li><span class="vb '+l[1]+'">'+l[0]+'</span><span class="vc"><em class="vj">'+esc(i.jurisdiction||'')+'</em>'+name+(i.caseName?' <i>'+esc(i.caseName)+'</i>':'')+(i.note?'<small>'+esc(i.note)+'</small>':'')+(typeof i.citedBy==='number'?'<small>Cited by '+i.citedBy.toLocaleString()+' later opinion'+(i.citedBy===1?'':'s')+'</small>':'')+(i.source&&i.status!=='unchecked'?'<small class="vsrc">Source: '+esc(i.source)+'</small>':'')+'</span></li>';});
+  return html+'</ul></div>';
+}
 async function ldpGenerate(){
   if(_ldpRunning)return;
 
@@ -1456,7 +1481,7 @@ async function ldpGenerate(){
   var mi=0;
   var miv=setInterval(function(){var e=document.getElementById('ldpThinkTxt');if(e)e.textContent=msgs[mi++%msgs.length];},1800);
 
-  _ldpContent='';
+  _ldpContent='';_ldpVerify=null;
   try{
     // ── CALL BACKEND — not Anthropic directly ─────────────────
     var resp=await fetch('/api/documents/generate',{
@@ -1496,11 +1521,13 @@ async function ldpGenerate(){
           var ev=JSON.parse(json);
           if(ev.done)break;
           if(ev.error){throw new Error('SERVICE_BUSY');}
+          if(ev.verifying){document.getElementById('ldpStatusTxt').textContent='Checking citations…';}
+          if(ev.verification){_ldpVerify=ev.verification;}
           if(ev.text){_ldpContent+=ev.text;docEl.innerHTML=ldpMdR(_ldpContent)+'<span class="ldp-cursor"></span>';docEl.scrollTop=docEl.scrollHeight;}
         }catch(e){}
       }
     }
-    docEl.innerHTML=ldpMdR(_ldpContent);
+    docEl.innerHTML=ldpMdR(_ldpContent)+ldpVerifyHtml(_ldpVerify);
     document.getElementById('ldpOutTitle').textContent=docLabel;
     ['ldpCopyBtn','ldpPdfBtn','ldpDocxBtn','ldpSaveBtn'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='inline-block';});
     document.getElementById('ldpStatusTxt').textContent='NexGen Ultra · Complete ✓';

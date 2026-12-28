@@ -9,6 +9,7 @@ const { docLimiter } = require('../middleware/rateLimit');
 const { LDP_PROMPTS } = require('../config/prompts');
 
 const llm = require('../utils/llm');
+const citations = require('../utils/citations');
 
 // ── GENERATE DOCUMENT (streaming) ────────────────────────────────
 router.post('/generate',
@@ -55,6 +56,20 @@ The document should be ready for attorney review. Do not use placeholder text.`;
           res.write(`data: ${JSON.stringify({ text: piece })}\n\n`);
         }
       } finally { clearInterval(ping); }
+
+      // Grounded check of the authorities the document cites (US case law, U.S. Code, C.F.R.).
+      // Never blocks delivery: any failure or timeout just means no report is sent.
+      try {
+        res.write(`data: ${JSON.stringify({ verifying: true })}\n\n`);
+        const ping2 = setInterval(() => { try { res.write(': keep-alive\n\n'); } catch (_) {} }, 5000);
+        try {
+          const report = await Promise.race([
+            citations.verifyDocument(fullContent, { jurisdiction }),
+            new Promise((resolve) => setTimeout(() => resolve(null), 25000)),
+          ]);
+          if (report && report.items.length) res.write(`data: ${JSON.stringify({ verification: report })}\n\n`);
+        } finally { clearInterval(ping2); }
+      } catch (e) { logger.warn('Citation check skipped: ' + (e && e.message)); }
 
       res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
       res.end();
