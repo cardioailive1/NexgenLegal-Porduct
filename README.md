@@ -1,6 +1,6 @@
 # NexGenLegal — Production Backend
 ### AI Legal & Government Documentation Platform
-**Corverxis Technologies Ltd** · Accra, Ghana
+**Corverxis Technology Inc.** · Accra, Ghana
 
 ---
 
@@ -216,4 +216,4 @@ After deploying, go to **Stripe Dashboard → Developers → Webhooks → Add en
 
 ## License
 
-Proprietary — Corverxis Technologies Ltd. All rights reserved.
+Proprietary — Corverxis Technology Inc. All rights reserved.
