@@ -22,6 +22,8 @@ services:
         value: https://www.nexgenaiconsole.com
       - key: NEXGEN_API_KEY
         sync: false          # nxr_sk_... created in the NexGen Console > API Keys
+      - key: COURTLISTENER_TOKEN
+        sync: false          # free token from courtlistener.com (Profile > API); enables the case-law citation check
       - key: NEXGEN_MODEL
         value: nexgen-pro-v1
       - key: ANTHROPIC_API_KEY

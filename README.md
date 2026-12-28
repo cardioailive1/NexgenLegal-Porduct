@@ -122,6 +122,7 @@ npm start      # production
    - A **PostgreSQL database** (auto-connected via `DATABASE_URL`)
 4. Add your environment variables in Render Dashboard → **Environment**:
    - `NEXGEN_API_KEY` (an `nxr_sk_` key from nexgenaiconsole.com > API Keys; `NEXGEN_BASE_URL` and `NEXGEN_MODEL` have defaults in `render.yaml`)
+   - `COURTLISTENER_TOKEN` (optional but recommended: a free token from courtlistener.com, Profile > API. Turns on the case-law part of the citation check; U.S. Code and C.F.R. citations are checked without it)
    - `ANTHROPIC_API_KEY` (optional fallback only)
    - `STRIPE_SECRET_KEY`
    - `STRIPE_WEBHOOK_SECRET`
