@@ -224,6 +224,20 @@ footer a:hover{color:var(--text)}
 /* ── AUTH WALL ── */
 .auth-wall{position:fixed;inset:0;background:var(--overlay);z-index:10000;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto;backdrop-filter:blur(12px)}
 .auth-wall.hidden{display:none}
+.auth-close{position:absolute;top:14px;right:60px;z-index:5;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--panelc);color:var(--text);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.auth-close:hover{border-color:var(--link);color:var(--link)}
+.auth-logo{display:none!important}
+.auth-logo img{border-radius:10px;max-width:150px;height:auto}
+@media(max-width:680px){
+  .auth-wall{padding:12px}
+  .auth-highlights{display:none!important}
+  .auth-logo{display:flex!important;margin-top:34px}
+  .auth-box{min-height:0}
+  .auth-close{right:54px}
+}
+
+.nav-cta.ghost{background:transparent;color:var(--text);border:1px solid var(--line);height:40px;padding:0 16px;border-radius:10px;display:inline-flex;align-items:center;font-size:15px!important;font-weight:600!important}
+.nav-cta.ghost:hover{border-color:var(--link);color:var(--link)}
 .auth-box{background:var(--surface);border:1px solid rgba(var(--ac),.2);border-radius:16px;overflow:hidden;max-width:860px;width:100%;position:relative;box-shadow:0 24px 80px var(--shadow);display:flex;min-height:600px;margin:auto}
 /* left highlights panel */
 .auth-highlights{width:340px;flex-shrink:0;background:linear-gradient(160deg,#0a1840 0%,#0d1b3e 50%,#0f2050 100%);border-right:1px solid rgba(var(--ac),.12);padding:36px 32px;display:flex;flex-direction:column;position:relative;overflow:hidden}
@@ -589,6 +603,7 @@ footer a{color:var(--link)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media(forced-colors:active){.mesh .d{forced-color-adjust:none}}
 @media print{nav,.theme-toggle,.toast,.cmd,.cmd-back{display:none!important}}
+@media(max-width:560px){nav .nav-cta.ghost{display:none!important}nav .nav-right{gap:6px}nav .nav-cta.solid{padding:0 12px;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -614,7 +629,9 @@ footer a{color:var(--link)}
   <div class="nav-right">
     <button type="button" class="find-btn" aria-label="Open command menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
     <button type="button" class="theme-toggle" aria-label="Switch theme"><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
-    <button class="nav-cta solid" onclick="openLiveDemo()">Launch App</button>
+    <button class="nav-cta ghost" id="navSignIn" type="button" onclick="openAuth('in')">Sign in</button>
+    <button class="nav-cta solid" id="navSignUp" type="button" onclick="openAuth('up')">Create account</button>
+    <button class="nav-cta solid" id="navApp" type="button" style="display:none" onclick="openLiveDemo()">Open app</button>
   </div>
 </nav>
 
@@ -625,7 +642,7 @@ footer a{color:var(--link)}
     <h1>AI-powered legal &amp; government <em>documentation</em></h1>
     <p class="lead">Say what you need drafted. NexGenLegal produces complete, jurisdiction-aligned documents, from court filings and contracts to legislation and audit reports, in minutes.</p>
     <div class="sbox2"><form onsubmit="return heroGo(event)" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="heroQ" name="q" aria-label="Describe the document you need" placeholder="Draft an NDA, a motion to dismiss, a trade treaty" autocomplete="off" maxlength="200"><button class="go" type="submit">Start drafting</button></form></div>
-    <div class="alt"><button class="hbtn ghost" type="button" onclick="openModal('demoModal')">Book a demo</button><button class="hbtn ghost" type="button" onclick="scrollTo('modules')">Explore modules</button></div>
+    <div class="alt"><button class="hbtn primary" type="button" onclick="openAuth('up')">Create account</button><button class="hbtn ghost" type="button" onclick="openAuth('in')">Sign in</button><button class="hbtn ghost" type="button" onclick="openModal('demoModal')">Book a demo</button><button class="hbtn ghost" type="button" onclick="scrollTo('modules')">Explore modules</button></div>
   </div>
   <div class="net"><svg class="mesh" viewBox="0 0 520 420" role="navigation" aria-label="Document modules"><polygon class="l o p1" points="260,60 390,135 390,285 260,360 130,285 130,135"/><polygon class="l p2" points="260,105 351,157.5 351,262.5 260,315 169,262.5 169,157.5"/><polygon class="l p3" points="260,147 314.6,178.5 314.6,241.5 260,273 205.4,241.5 205.4,178.5"/><line class="l" x1="260" y1="60" x2="260" y2="105"/><line class="l" x1="390" y1="135" x2="351" y2="157.5"/><line class="l" x1="390" y1="285" x2="351" y2="262.5"/><line class="l" x1="260" y1="360" x2="260" y2="315"/><line class="l" x1="130" y1="285" x2="169" y2="262.5"/><line class="l" x1="130" y1="135" x2="169" y2="157.5"/><a href="#" data-k="court" onclick="openDoc('court');return false"><line class="ray" pathLength="1" x1="260" y1="210" x2="260" y2="60"/><circle class="h" cx="260" cy="60" r="30"/><circle class="d" cx="260" cy="60" r="9"/><text x="260" y="38" text-anchor="middle">Court</text></a><a href="#" data-k="contracts" onclick="openDoc('contracts');return false"><line class="ray" pathLength="1" x1="260" y1="210" x2="390" y2="135"/><circle class="h" cx="390" cy="135" r="30"/><circle class="d" cx="390" cy="135" r="9"/><text x="414" y="140" text-anchor="start">Contracts</text></a><a href="#" data-k="government" onclick="openDoc('government');return false"><line class="ray" pathLength="1" x1="260" y1="210" x2="390" y2="285"/><circle class="h" cx="390" cy="285" r="30"/><circle class="d" cx="390" cy="285" r="9"/><text x="414" y="290" text-anchor="start">Government</text></a><a href="#" data-k="legislative" onclick="openDoc('legislative');return false"><line class="ray" pathLength="1" x1="260" y1="210" x2="260" y2="360"/><circle class="h" cx="260" cy="360" r="30"/><circle class="d" cx="260" cy="360" r="9"/><text x="260" y="398" text-anchor="middle">Legislative</text></a><a href="#" data-k="international" onclick="openDoc('international');return false"><line class="ray" pathLength="1" x1="260" y1="210" x2="130" y2="285"/><circle class="h" cx="130" cy="285" r="30"/><circle class="d" cx="130" cy="285" r="9"/><text x="106" y="290" text-anchor="end">International</text></a><a href="#" data-k="financial" onclick="openDoc('financial');return false"><line class="ray" pathLength="1" x1="260" y1="210" x2="130" y2="135"/><circle class="h" cx="130" cy="135" r="30"/><circle class="d" cx="130" cy="135" r="9"/><text x="106" y="140" text-anchor="end">Accounting</text></a><circle class="hub" cx="260" cy="210" r="23"/><circle class="pupil" cx="260" cy="210" r="11"/><circle class="hub" cx="260" cy="210" r="5"/></svg></div>
 </section>
@@ -864,7 +881,7 @@ footer a{color:var(--link)}
   <div class="cta-title">Ready to transform your<br>legal practice?</div>
   <div class="cta-sub">Join law firms, government ministries, and international organisations using NexGenLegal to draft documents 90% faster across 180+ jurisdictions.</div>
   <div class="hero-btns" style="justify-content:center">
-    <button class="hbtn primary" onclick="openLiveDemo()">Launch App</button>
+    <button class="hbtn primary" onclick="openAuth('up')">Create account</button>
     <button class="hbtn ghost" onclick="openModal('demoModal')">📞 Book a Demo</button>
   </div>
 </div>
@@ -1280,6 +1297,7 @@ function closeModal(id){var el=document.getElementById(id);if(el)el.classList.re
 document.querySelectorAll('.modal-ovl').forEach(function(o){
   o.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
 });
+document.addEventListener('click',function(e){var w=document.getElementById('authWall');if(w&&e.target===w)closeAuth();});
 // Paywall overlay click does NOT close it — payment is required to proceed
 document.addEventListener('click', function(e) {
   var pw = document.getElementById('paywallWall');
@@ -1302,6 +1320,7 @@ document.addEventListener('keydown',function(e){
       if(m.id !== 'paywallWall') m.classList.remove('open');  // paywall cannot be escaped
     });
     closeLiveDemo();
+    closeAuth();
   }
 });
 
@@ -1318,6 +1337,7 @@ function openDoc(mod,docName){
 }
 
 function generateDoc(){
+  if(!gateApp(generateDoc))return;
   var matter=(document.getElementById('docMatter')||{}).value||'';
   var type=(document.getElementById('docType')||{}).value||'';
   if(!matter.trim()){toast('Enter a matter / case / party name','err');return;}
@@ -1345,7 +1365,40 @@ function toast(msg,type){
   el._t=setTimeout(function(){el.className='toast';},3500);
 }
 
+/* ── ACCESS GATE: marketing page first; the app needs an account AND a paid plan ── */
+var _ngl={authed:false,paid:false,admin:false,after:null};
+var NGL_ADMINS=['tonywell@cardioailive.com'];
+function nglHasAccess(){return _ngl.authed&&(_ngl.paid||_ngl.admin);}
+function setAccess(user,paid){
+  _ngl.authed=!!user;
+  _ngl.admin=!!(user&&NGL_ADMINS.indexOf((user.email||'').toLowerCase())>-1);
+  _ngl.paid=!!paid;
+  refreshNavAuth();
+}
+function refreshNavAuth(){
+  var on=_ngl.authed;
+  [['navSignIn',!on],['navSignUp',!on],['navApp',on]].forEach(function(p){var e=document.getElementById(p[0]);if(e)e.style.display=p[1]?'':'none';});
+}
+/* run next() if allowed; otherwise ask for an account, or for a plan, and run next() after that succeeds */
+function gateApp(next){
+  if(nglHasAccess()){return true;}
+  _ngl.after=next||null;
+  if(!_ngl.authed)openAuth('up');else showPaywall();
+  return false;
+}
+function continueAfterAccess(){
+  var f=_ngl.after;_ngl.after=null;
+  (f||openLiveDemo)();
+}
+function openAuth(tab){
+  var w=document.getElementById('authWall');if(!w)return;
+  authShowTab(tab==='in'?'in':'up');
+  w.classList.remove('hidden');
+  setTimeout(function(){var f=document.getElementById(tab==='in'?'siEmail':'suName');if(f)f.focus();},60);
+}
+function closeAuth(){var w=document.getElementById('authWall');if(w)w.classList.add('hidden');_ngl.after=null;}
 function openLiveDemo(){
+  if(!gateApp(openLiveDemo))return;
   var wall=document.getElementById('liveDemoWall');
   if(wall)wall.classList.add('open');
   document.getElementById('ldpEmpty').style.display='flex';
@@ -1741,9 +1794,8 @@ async function authSignUp() {
     setTimeout(function() {
       document.getElementById('authWall').classList.add('hidden');
       showUserBar(data.user);
-      var ADMIN_EMAILS = ['tonywell@cardioailive.com'];
-      var isAdmin = ADMIN_EMAILS.indexOf((data.user.email || '').toLowerCase()) > -1;
-      if (isAdmin || data.paid) { openLiveDemo(); } else { showPaywall(); }
+      setAccess(data.user, data.paid);
+      if (nglHasAccess()) { continueAfterAccess(); } else { showPaywall(); }
     }, 800);
   } catch(e) {
     console.error('[NexGenLegal] SignUp error:', e);
@@ -1780,9 +1832,8 @@ async function authSignIn() {
     try { localStorage.setItem('ngl_user', JSON.stringify(data.user)); } catch(e) {}
     document.getElementById('authWall').classList.add('hidden');
     showUserBar(data.user);
-    var ADMIN_EMAILS = ['tonywell@cardioailive.com'];
-    var isAdmin = ADMIN_EMAILS.indexOf((data.user.email || '').toLowerCase()) > -1;
-    if (isAdmin || data.paid) { openLiveDemo(); } else { showPaywall(); }
+    setAccess(data.user, data.paid);
+    if (nglHasAccess()) { continueAfterAccess(); } else { showPaywall(); }
   } catch(e) {
     console.error('[NexGenLegal] SignIn error:', e);
     authMsg('authMsgIn', 'Connection error: ' + e.message, 'err');
@@ -1810,13 +1861,15 @@ function showUserBar(user) {
 }
 
 function authSignOut() {
-  try { localStorage.removeItem('ngl_user'); } catch(e) {}
+  try { localStorage.removeItem('ngl_user'); localStorage.removeItem('ngl_session'); } catch(e) {}
+  _ngl.authed=false;_ngl.paid=false;_ngl.admin=false;_ngl.after=null;
+  refreshNavAuth();
   var bar = document.getElementById('authUserBar');
   if (bar) bar.style.display = 'none';
   var counter = document.getElementById('freeDocCounter');
   if (counter) counter.style.display = 'none';
-  document.getElementById('authWall').classList.remove('hidden');
-  authShowTab('in');
+  closeLiveDemo();
+  var pw = document.getElementById('paywallWall'); if (pw) pw.classList.remove('open');
 }
 
 async function paywallConfirmPaid() {
@@ -1834,7 +1887,8 @@ async function paywallConfirmPaid() {
     }
     document.getElementById('paywallWall').classList.remove('open');
     showUserBar(data.user);
-    openLiveDemo();
+    setAccess(data.user, true);
+    continueAfterAccess();
     toast('Welcome to NexGenLegal ✓ Full access unlocked', 'ok');
   } catch(e) {
     toast('Network error. Please refresh and try again.', 'err');
@@ -1859,7 +1913,7 @@ async function paywallConfirmPaid() {
   if (paymentSuccess) window.history.replaceState({}, '', window.location.pathname);
   try {
     var sess = JSON.parse(localStorage.getItem('ngl_session') || '{}');
-    if (!sess || !sess.token) return; // No session — show auth wall
+    if (!sess || !sess.token) return; // No session: stay on the marketing page
     var resp = await fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + sess.token } });
     if (!resp.ok) {
       try { localStorage.removeItem('ngl_session'); localStorage.removeItem('ngl_user'); } catch(e) {}
@@ -1867,16 +1921,14 @@ async function paywallConfirmPaid() {
     }
     var data = await resp.json();
     try { localStorage.setItem('ngl_user', JSON.stringify(data.user)); } catch(e) {}
-    document.getElementById('authWall').classList.add('hidden');
     showUserBar(data.user);
-    // Admin bypass — full access regardless of subscription status
-    var ADMIN_EMAILS = ['tonywell@cardioailive.com'];
-    var isAdmin = ADMIN_EMAILS.indexOf((data.user.email || '').toLowerCase()) > -1;
-    if (isAdmin || data.paid) {
+    setAccess(data.user, data.paid);
+    // Returning visitors land on the marketing page. Only a fresh payment return opens the app.
+    if (nglHasAccess()) {
       if (paymentSuccess) {
         setTimeout(function() { openLiveDemo(); toast('Welcome to NexGenLegal ✓ Full access unlocked', 'ok'); }, 500);
       }
-    } else {
+    } else if (paymentSuccess) {
       showPaywall();
     }
   } catch(e) {}
@@ -2275,6 +2327,7 @@ function finRemoveFile(idx) {
 
 // ── STRIPE CHECKOUT — auto-return flow ─────────────────────────────
 function openStripeCheckout(baseUrl) {
+  if (!_ngl.authed) { _ngl.after = function(){ showPaywall(); }; openAuth('up'); return; }
   var user = null;
   try { user = JSON.parse(localStorage.getItem('ngl_user') || 'null'); } catch(e) {}
   var sep = baseUrl.indexOf('?') > -1 ? '&' : '?';
@@ -2317,10 +2370,7 @@ function handleCheckoutReturn() {
 function autoConfirmAndLaunch() {
   toast('Confirming your payment…', 'ok');
   setTimeout(function() {
-    paywallConfirmPaid();   // unlocks access + opens the app view
-    setTimeout(function() {
-      openLiveDemo();        // ← launches the app automatically, no extra click
-    }, 400);
+    paywallConfirmPaid();   // opens the app only if the server confirms the payment
   }, 1200);
 }
 
@@ -2328,9 +2378,10 @@ function autoConfirmAndLaunch() {
 
 
 <!-- AUTH WALL -->
-<div class="auth-wall" id="authWall">
+<div class="auth-wall hidden" id="authWall" role="dialog" aria-modal="true" aria-label="Sign in or create an account">
   <div class="auth-box">
     <button type="button" class="theme-toggle sm auth-theme" aria-label="Switch theme"><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <button type="button" class="auth-close" aria-label="Close and go back to the home page" onclick="closeAuth()">&times;</button>
 
     <!-- LEFT: HIGHLIGHTS PANEL -->
     <div class="auth-highlights">
@@ -2509,7 +2560,7 @@ function autoConfirmAndLaunch() {
 
     </div>
     <div class="pw-already">Payment confirmation happens automatically when you return to this tab.</div>
-    <div style="text-align:center;margin-top:10px"><a onclick="authSignOut();document.getElementById('paywallWall').classList.remove('open')" style="font-family:var(--mono);font-size:9px;color:var(--muted);cursor:pointer;text-decoration:underline">Not ready to subscribe? Sign out</a></div>
+    <div style="text-align:center;margin-top:10px"><a onclick="document.getElementById('paywallWall').classList.remove('open')" style="font-family:var(--mono);font-size:9px;color:var(--muted);cursor:pointer;text-decoration:underline">Back to home</a> &nbsp;·&nbsp; <a onclick="authSignOut()" style="font-family:var(--mono);font-size:9px;color:var(--muted);cursor:pointer;text-decoration:underline">Sign out</a></div>
   </div>
 </div>
 
@@ -2766,10 +2817,12 @@ function autoConfirmAndLaunch() {
   window.heroGo=function(ev){
     if(ev)ev.preventDefault();
     var q=(document.getElementById('heroQ')||{}).value||'';
-    if(typeof openLiveDemo==='function')openLiveDemo();
-    var m=document.getElementById('ldpMatter');if(m&&q){m.value=q;}
-    var ty=null;Object.keys(KEYS).forEach(function(k){if(!ty&&KEYS[k].split(' ').some(function(w){return q.toLowerCase().indexOf(w)>-1;}))ty=k;});
-    setTimeout(function(){var el=document.getElementById(q?'ldpGenBtn':'ldpMatter');if(el)el.focus();},60);
+    function go2(){
+      openLiveDemo();
+      var m=document.getElementById('ldpMatter');if(m&&q){m.value=q;}
+      setTimeout(function(){var el=document.getElementById(q?'ldpGenBtn':'ldpMatter');if(el)el.focus();},60);
+    }
+    if(gateApp(go2))go2();
     return false;
   };
 
@@ -2777,7 +2830,9 @@ function autoConfirmAndLaunch() {
   var open=false,items=[],sel=0,back,box,inp,list;
   function go(id){return function(){if(typeof scrollTo==='function'&&window.scrollTo===scrollTo){}document.getElementById(id)&&document.getElementById(id).scrollIntoView({behavior:'smooth'});};}
   function cmds(){return [
-    ['Launch App','Open the document studio',function(){openLiveDemo();}],
+    ['Create account','Start here',function(){openAuth('up');}],
+    ['Sign in','Existing account',function(){openAuth('in');}],
+    ['Open app','Document studio (account and plan required)',function(){openLiveDemo();}],
     ['Court & Litigation','Module',function(){openDoc('court');}],
     ['Contracts & Agreements','Module',function(){openDoc('contracts');}],
     ['Government & Executive','Module',function(){openDoc('government');}],
