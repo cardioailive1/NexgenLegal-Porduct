@@ -1,6 +1,5 @@
 'use strict';
 const router    = require('express').Router();
-const Anthropic = require('@anthropic-ai/sdk');
 const { body, validationResult } = require('express-validator');
 const { prisma } = require('../utils/prisma');
 const { logger } = require('../utils/logger');
@@ -9,7 +8,7 @@ const { authenticate, requirePaid } = require('../middleware/authMiddleware');
 const { docLimiter } = require('../middleware/rateLimit');
 const { LDP_PROMPTS } = require('../config/prompts');
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const llm = require('../utils/llm');
 
 // ── GENERATE DOCUMENT (streaming) ────────────────────────────────
 router.post('/generate',
@@ -47,19 +46,15 @@ The document should be ready for attorney review. Do not use placeholder text.`;
 
       let fullContent = '';
 
-      const stream = await anthropic.messages.stream({
-        model:      process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6',
-        max_tokens: 16000,
-        system:     systemPrompt,
-        messages:   [{ role: 'user', content: userPrompt }],
-      });
-
-      for await (const chunk of stream) {
-        if (chunk.type === 'content_block_delta' && chunk.delta?.text) {
-          fullContent += chunk.delta.text;
-          res.write(`data: ${JSON.stringify({ text: chunk.delta.text })}\n\n`);
+      // The NexGen Console replies with one complete document, which can take a while.
+      // Keep the connection alive (Render/proxies close idle streams) until it arrives.
+      const ping = setInterval(() => { try { res.write(': keep-alive\n\n'); } catch (_) {} }, 15000);
+      try {
+        for await (const piece of llm.generate({ system: systemPrompt, user: userPrompt })) {
+          fullContent += piece;
+          res.write(`data: ${JSON.stringify({ text: piece })}\n\n`);
         }
-      }
+      } finally { clearInterval(ping); }
 
       res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
       res.end();
@@ -95,13 +90,13 @@ The document should be ready for attorney review. Do not use placeholder text.`;
     } catch (err) {
       logger.error('Document generation error:', err);
       // Never expose API internals to client
-      const isQuota = err.status === 429 || err.status === 402 || (err.message || '').toLowerCase().includes('credit');
+      const isQuota = llm.isCapacityError(err);
       if (!res.headersSent) {
         res.status(isQuota ? 503 : 500).json({
           error: 'Our document generation service is temporarily busy. Please try again in a few minutes, or contact support@corverxis.com',
         });
       } else {
-        res.write(`data: ${JSON.stringify({ error: 'Generation interrupted. Please try again.' })}\n\n`);
+        res.write(`data: ${JSON.stringify({ error: isQuota ? 'Our document generation service is temporarily busy. Please try again in a few minutes, or contact support@corverxis.com' : 'Generation interrupted. Please try again.' })}\n\n`);
         res.end();
       }
     }

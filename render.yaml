@@ -18,8 +18,14 @@ services:
         generateValue: true
       - key: ENCRYPTION_KEY
         generateValue: true
+      - key: NEXGEN_BASE_URL
+        value: https://www.nexgenaiconsole.com
+      - key: NEXGEN_API_KEY
+        sync: false          # nxr_sk_... created in the NexGen Console > API Keys
+      - key: NEXGEN_MODEL
+        value: nexgen-pro-v1
       - key: ANTHROPIC_API_KEY
-        sync: false
+        sync: false          # optional fallback, used only if NEXGEN_API_KEY is empty
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
