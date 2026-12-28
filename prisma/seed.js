@@ -16,7 +16,7 @@ async function main() {
       data: {
         email: adminEmail,
         name: 'NexGenLegal Admin',
-        org: 'Corverxis Technologies Ltd',
+        org: 'Corverxis Technology Inc.',
         passwordHash: await bcrypt.hash(process.env.ADMIN_PASSWORD || 'ChangeMe123!', 12),
         emailVerified: true,
         emailVerifiedAt: new Date(),
