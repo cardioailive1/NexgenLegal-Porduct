@@ -1,5 +1,5 @@
 // NexGenLegal — Prisma Schema
-// Corverxis Technologies Ltd
+// Corverxis Technology Inc.
 // Standards: SOC2, GDPR, CCPA, ISO 27001
 
 generator client {
