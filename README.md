@@ -29,7 +29,7 @@ NexGenLegal is a full-stack SaaS platform for AI-powered legal and government do
 
 ## Standards & Compliance
 
-- **SOC 2 Type II ready** — audit log on every user action, IP logging, encrypted credentials
+- **SOC 2-aligned controls (not yet independently audited)** — audit log on every user action, IP logging, encrypted credentials
 - **GDPR/CCPA** — data export endpoint, right-to-erasure flow, privacy consent timestamped
 - **ISO 27001 aligned** — AES-256-GCM encryption for OAuth tokens and TOTP secrets
 - **OWASP** — Helmet.js security headers, rate limiting, input validation, no stack trace exposure
