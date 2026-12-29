@@ -17,6 +17,10 @@ const isProd = process.env.NODE_ENV === 'production';
 // NOTE: CSP is intentionally relaxed for inline scripts in the SPA.
 // All sensitive operations are server-side — the CSP here prevents
 // third-party script injection while allowing the SPA to function.
+// Render puts one proxy in front of the app. Without this every request looks like it comes from the proxy (::1),
+// so the rate limiter shares one bucket across all users and logs/audit show no real IPs.
+app.set('trust proxy', 1);
+
 app.use(helmet({
   contentSecurityPolicy: false, // SPA uses inline scripts — handled by same-origin policy
   hsts: { maxAge: 31536000, includeSubDomains: true, preload: true },
