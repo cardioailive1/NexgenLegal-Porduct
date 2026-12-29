@@ -100,7 +100,7 @@ router.post('/checkout', authenticate, async (req, res) => {
       client_reference_id: user.id,
       allow_promotion_codes: true,
       billing_address_collection: 'auto',
-      customer_update: { address: 'auto' },
+      customer_update: { address: 'auto', name: 'auto' }, // Stripe requires name:'auto' when tax_id_collection is on for an existing customer
       tax_id_collection: { enabled: true }, // GDPR/international tax compliance
       metadata: { userId: user.id, plan: PLAN_MAP[priceId].name },
     });
