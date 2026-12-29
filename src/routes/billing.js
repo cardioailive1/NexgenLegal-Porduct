@@ -90,16 +90,25 @@ router.post('/webhook', async (req, res) => {
 
       case 'checkout.session.completed': {
         const session   = event.data.object;
-        const userId    = session.client_reference_id;
+        // Server checkout sets client_reference_id to the user id. The marketing-page Payment Links
+        // set it to the buyer's email, so fall back to matching on email.
+        const ref       = session.client_reference_id || '';
+        const email     = String(ref.includes('@') ? ref : (session.customer_details?.email || session.customer_email || '')).toLowerCase();
+        const found     = ref && !ref.includes('@')
+          ? await prisma.user.findUnique({ where: { id: ref } })
+          : (email ? await prisma.user.findFirst({ where: { email } }) : null);
+        const userId    = found?.id;
         const subId     = session.subscription;
         const sub       = await stripe.subscriptions.retrieve(subId);
         const priceId   = sub.items.data[0]?.price?.id;
         const plan      = PLAN_MAP[priceId];
 
+        if (!userId) logger.error(`Checkout completed but no user matched (ref=${ref ? 'set' : 'none'}). Activate manually. session=${session.id}`);
         if (userId && plan) {
           await prisma.user.update({
             where: { id: userId },
             data: {
+              stripeCustomerId: session.customer || undefined,
               paid: true,
               plan: plan.name,
               stripeSubscriptionId: subId,
