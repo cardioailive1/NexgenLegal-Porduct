@@ -28,14 +28,15 @@ router.get('/plans', async (_req, res) => {
     if (!plansCache.data || Date.now() - plansCache.at > 10 * 60 * 1000) {
       const data = await Promise.all(PLAN_KEYS.map(async ([key, env]) => {
         const pr = await stripe.prices.retrieve(process.env[env]);
-        return { key, priceId: pr.id, name: PLAN_MAP[pr.id].name, amount: pr.unit_amount, currency: pr.currency, interval: pr.recurring?.interval || null, active: pr.active };
+        return { key, priceId: pr.id, name: PLAN_MAP[pr.id]?.name || key, amount: pr.unit_amount, currency: pr.currency, interval: pr.recurring?.interval || null, active: pr.active };
       }));
       plansCache = { at: Date.now(), data };
     }
     res.set('Cache-Control', 'public, max-age=300').json({ plans: plansCache.data.filter(p => p.active) });
   } catch (err) {
-    logger.error('Plans error:', err.message);
-    res.status(502).json({ error: 'Could not load plans.' });
+    // Log which variable failed (never its value) so a wrong ID is obvious in the Render logs.
+    logger.error(`Plans error: ${err.type || 'Error'} ${err.code || ''} ${err.message} (price vars: ${PLAN_KEYS.map(([k, e]) => `${e}=${String(process.env[e]).slice(0, 6)}...`).join(', ')})`);
+    res.status(502).json({ error: 'Could not load plans.', reason: err.code || err.type || 'unknown' });
   }
 });
 
