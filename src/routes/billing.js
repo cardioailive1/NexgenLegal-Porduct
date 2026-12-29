@@ -19,6 +19,26 @@ if (!billingReady) logger.error('Stripe billing is NOT configured. Missing: ' + 
 else if (/^sk_test_/.test(process.env.STRIPE_SECRET_KEY)) logger.warn('Stripe is running with a TEST key. No real payments will be taken.');
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 
+// ── PUBLIC PLAN PRICES (read from Stripe, so the site always shows the prices you configured) ──
+const PLAN_KEYS = [['solo', 'STRIPE_PRICE_SOLO'], ['firm', 'STRIPE_PRICE_FIRM'], ['government', 'STRIPE_PRICE_GOVERNMENT']];
+let plansCache = { at: 0, data: null };
+router.get('/plans', async (_req, res) => {
+  if (!billingReady) return res.status(503).json({ error: 'Billing is not configured.' });
+  try {
+    if (!plansCache.data || Date.now() - plansCache.at > 10 * 60 * 1000) {
+      const data = await Promise.all(PLAN_KEYS.map(async ([key, env]) => {
+        const pr = await stripe.prices.retrieve(process.env[env]);
+        return { key, priceId: pr.id, name: PLAN_MAP[pr.id].name, amount: pr.unit_amount, currency: pr.currency, interval: pr.recurring?.interval || null, active: pr.active };
+      }));
+      plansCache = { at: Date.now(), data };
+    }
+    res.set('Cache-Control', 'public, max-age=300').json({ plans: plansCache.data.filter(p => p.active) });
+  } catch (err) {
+    logger.error('Plans error:', err.message);
+    res.status(502).json({ error: 'Could not load plans.' });
+  }
+});
+
 // ── CREATE CHECKOUT SESSION ───────────────────────────────────────
 router.post('/checkout', authenticate, async (req, res) => {
   if (!billingReady) return res.status(503).json({ error: 'Payments are not available right now. Please contact support@corverxis.com.' });

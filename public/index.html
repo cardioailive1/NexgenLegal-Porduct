@@ -862,19 +862,19 @@ footer .foot-legal a{color:var(--muted);text-decoration:none}footer .foot-legal 
   <div class="pricing-grid">
     <div class="price-card">
       <div class="price-tier">Solo Practitioner</div>
-      <div class="price-val" style="font-size:13px;text-decoration:line-through;color:var(--muted);font-family:var(--body);letter-spacing:0">Was $290/mo</div><div class="price-val">$49<sub>/month</sub></div>
+      <div class="price-val"><span data-plan-price="solo">…</span><sub>/month</sub></div>
       <div class="price-desc">For individual lawyers, barristers, and solo legal consultants.</div>
       <ul class="price-features">
         <li>All 5 platform modules</li><li>50 document generations/mo</li><li>3 jurisdictions</li>
         <li>PDF &amp; DOCX export</li><li>E-signature ready</li>
         <li class="off">Multi-jurisdiction parallel drafting</li><li class="off">Client portal</li><li class="off">Dedicated legal AI specialist</li>
       </ul>
-      <button class="price-cta sec" onclick="openStripeCheckout('https://buy.stripe.com/5kQfZheJs3rf0YzgvU1oI07')">Start Free Trial →</button>
+      <button class="price-cta sec" onclick="startPlanCheckout('solo')">Start Free Trial →</button>
     </div>
     <div class="price-card featured">
       <div class="price-badge">MOST POPULAR</div>
       <div class="price-tier">Law Firm</div>
-      <div class="price-val" style="font-size:13px;text-decoration:line-through;color:var(--muted);font-family:var(--body);letter-spacing:0">Was $990/mo</div><div class="price-val">$149<sub>/month</sub></div>
+      <div class="price-val"><span data-plan-price="firm">…</span><sub>/month</sub></div>
       <div class="price-desc">For law firms, chambers, and legal departments managing multiple matters.</div>
       <ul class="price-features">
         <li>All 5 platform modules</li><li>Unlimited document generation</li><li>180+ jurisdictions</li>
@@ -882,11 +882,11 @@ footer .foot-legal a{color:var(--muted);text-decoration:none}footer .foot-legal 
         <li>Priority support (24h response)</li><li>Clause library (10,000+ clauses)</li>
         <li class="off">Dedicated legal AI specialist</li>
       </ul>
-      <button class="price-cta prim" onclick="openStripeCheckout('https://buy.stripe.com/4gMaEXdFo8Lz22DgvU1oI08')">Get Started →</button>
+      <button class="price-cta prim" onclick="startPlanCheckout('firm')">Get Started →</button>
     </div>
     <div class="price-card">
       <div class="price-tier">Government</div>
-      <div class="price-val" style="font-size:13px;text-decoration:line-through;color:var(--muted);font-family:var(--body);letter-spacing:0">Was $2,500/mo</div><div class="price-val">$499<sub>/month</sub></div>
+      <div class="price-val"><span data-plan-price="government">…</span><sub>/month</sub></div>
       <div class="price-desc">For government ministries, parliaments, international organisations, and large legal enterprises.</div>
       <ul class="price-features">
         <li>Unlimited everything</li><li>Private cloud / on-premise</li>
@@ -895,7 +895,7 @@ footer .foot-legal a{color:var(--muted);text-decoration:none}footer .foot-legal 
         <li>Dedicated legal AI specialist</li><li>SLA: 99.99% uptime</li>
         <li>FOIA / FOI compliance tools</li><li>White-label available</li>
       </ul>
-      <button class="price-cta sec" onclick="openStripeCheckout('https://buy.stripe.com/6oU8wPdFo4vjfTta7w1oI09')">Contact Sales →</button>
+      <button class="price-cta sec" onclick="startPlanCheckout('government')">Contact Sales →</button>
     </div>
   </div>
 </div>
@@ -1764,7 +1764,7 @@ function showUpgradeWall() {
   var title = document.querySelector('.paywall-title');
   if (title) title.textContent = 'Choose Your Plan';
   var sub = document.querySelector('.paywall-sub');
-  if (sub) sub.innerHTML = 'A subscription is required to generate documents.<br>Early Access pricing — locks in forever for the first 100 customers.';
+  if (sub) sub.innerHTML = 'A subscription is required to generate documents.';
 }
 
 function showPaywall() {
@@ -1773,7 +1773,7 @@ function showPaywall() {
   var title = document.querySelector('.paywall-title');
   if (title) title.textContent = 'Choose Your Plan';
   var sub = document.querySelector('.paywall-sub');
-  if (sub) sub.innerHTML = 'Early Access pricing — locks in forever for the first 100 customers.<br>No per-document fees. Cancel anytime.';
+  if (sub) sub.innerHTML = 'No per-document fees. Cancel anytime.';
 }
 
 // ── AUTH FUNCTIONS ───────────────────────────────────────────────────────────
@@ -2372,6 +2372,33 @@ function finRemoveFile(idx) {
 
 
 // ── STRIPE CHECKOUT — auto-return flow ─────────────────────────────
+// Plan prices come from Stripe (GET /api/billing/plans), so the page always shows the prices configured on the server.
+var _plans = {};
+function money(p){ try { return new Intl.NumberFormat('en-US',{style:'currency',currency:p.currency.toUpperCase(),maximumFractionDigits:(p.amount%100===0?0:2)}).format(p.amount/100); } catch(e){ return (p.amount/100)+' '+p.currency; } }
+function loadPlans(){
+  fetch('/api/billing/plans').then(function(r){ return r.ok ? r.json() : Promise.reject(); }).then(function(d){
+    (d.plans||[]).forEach(function(p){
+      _plans[p.key]=p;
+      document.querySelectorAll('[data-plan-price="'+p.key+'"]').forEach(function(el){ el.textContent=money(p); });
+    });
+  }).catch(function(){
+    document.querySelectorAll('[data-plan-price]').forEach(function(el){ el.textContent='See pricing'; });
+  });
+}
+document.addEventListener('DOMContentLoaded', loadPlans);
+async function startPlanCheckout(key){
+  if (!_ngl.authed) { _ngl.after = function(){ showPaywall(); }; openAuth('up'); return; }
+  var plan=_plans[key];
+  if (!plan) { toast('Pricing is still loading. Please try again in a moment.', 'err'); return; }
+  var sess=null; try { sess=JSON.parse(localStorage.getItem('ngl_session')||'{}'); } catch(e) {}
+  try {
+    toast('Opening secure checkout…', 'ok');
+    var r=await fetch('/api/billing/checkout',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(sess&&sess.token||'')},body:JSON.stringify({priceId:plan.priceId})});
+    var d=await r.json();
+    if (!r.ok || !d.url) { toast(d.error||'Could not start checkout.', 'err'); return; }
+    window.location.href=d.url;   // returns to /?payment=success, which the page already handles
+  } catch(e) { toast('Network error. Please try again.', 'err'); }
+}
 function openStripeCheckout(baseUrl) {
   if (!_ngl.authed) { _ngl.after = function(){ showPaywall(); }; openAuth('up'); return; }
   var user = null;
@@ -2523,7 +2550,7 @@ function autoConfirmAndLaunch() {
         </div>
         <button class="auth-btn" id="btnSignUp">Create Account &#x2192;</button>
         <div class="auth-msg" id="authMsgUp"></div>
-        <div style="font-family:var(--mono);font-size:9px;color:var(--muted);text-align:center;margin-top:6px">&#x2713; Cancel anytime &nbsp;&#x2713; Secure payment via Stripe &nbsp;&#x2713; Early Access pricing</div>
+        <div style="font-family:var(--mono);font-size:9px;color:var(--muted);text-align:center;margin-top:6px">&#x2713; Cancel anytime &nbsp;&#x2713; Secure payment via Stripe </div>
       </div>
       <div class="auth-form" id="formSignIn" style="display:none">
         <input class="auth-inp" id="siEmail" type="email" placeholder="Email" autocomplete="email"/>
@@ -2541,14 +2568,13 @@ function autoConfirmAndLaunch() {
   <div class="paywall-box">
     <div style="text-align:center;margin-bottom:4px"><span style="font-size:36px">&#x2696;&#xFE0F;</span></div>
     <div class="paywall-title">Choose Your Plan</div>
-    <div class="paywall-sub">Early Access pricing — locks in forever for the first 100 customers.<br>No per-document fees. Cancel anytime.</div>
+    <div class="paywall-sub">No per-document fees. Cancel anytime.</div>
     <div class="paywall-grid">
 
       <div class="pw-card">
         <div class="pw-tier">Solo Practitioner</div>
-        <div class="pw-price" style="font-size:13px;color:var(--dim);text-decoration:line-through;font-family:var(--body);margin-bottom:0">Was $290/mo</div>
-        <div class="pw-price">$49<sub>/mo</sub></div>
-        <div class="pw-desc">For individual lawyers, barristers &amp; solo consultants. 83% off — Early Access.</div>
+        <div class="pw-price"><span data-plan-price="solo">…</span><sub>/mo</sub></div>
+        <div class="pw-desc">For individual lawyers, barristers &amp; solo consultants.</div>
         <ul class="pw-features">
           <li>All 5 platform modules</li>
           <li>50 document generations/mo</li>
@@ -2556,15 +2582,14 @@ function autoConfirmAndLaunch() {
           <li>PDF &amp; DOCX export</li>
           <li>E-signature ready</li>
         </ul>
-        <button class="pw-btn sec" onclick="openStripeCheckout('https://buy.stripe.com/5kQfZheJs3rf0YzgvU1oI07')">Get Started &#x2192;</button>
+        <button class="pw-btn sec" onclick="startPlanCheckout('solo')">Get Started &#x2192;</button>
       </div>
 
       <div class="pw-card featured">
         <div class="pw-badge">MOST POPULAR</div>
         <div class="pw-tier">Law Firm</div>
-        <div class="pw-price" style="font-size:13px;color:var(--dim);text-decoration:line-through;font-family:var(--body);margin-bottom:0">Was $990/mo</div>
-        <div class="pw-price">$149<sub>/mo</sub></div>
-        <div class="pw-desc">For law firms, chambers &amp; legal departments. 85% off — Early Access.</div>
+        <div class="pw-price"><span data-plan-price="firm">…</span><sub>/mo</sub></div>
+        <div class="pw-desc">For law firms, chambers &amp; legal departments.</div>
         <ul class="pw-features">
           <li>Unlimited document generation</li>
           <li>180+ jurisdictions</li>
@@ -2572,14 +2597,13 @@ function autoConfirmAndLaunch() {
           <li>Client portal &amp; collaboration</li>
           <li>10,000+ clause library</li>
         </ul>
-        <button class="pw-btn prim" onclick="openStripeCheckout('https://buy.stripe.com/4gMaEXdFo8Lz22DgvU1oI08')">Get Started &#x2192;</button>
+        <button class="pw-btn prim" onclick="startPlanCheckout('firm')">Get Started &#x2192;</button>
       </div>
 
       <div class="pw-card">
         <div class="pw-tier">Government</div>
-        <div class="pw-price" style="font-size:13px;color:var(--dim);text-decoration:line-through;font-family:var(--body);margin-bottom:0">Was $2,500/mo</div>
-        <div class="pw-price">$499<sub>/mo</sub></div>
-        <div class="pw-desc">For ministries, parliaments &amp; public agencies. 80% off — Early Access.</div>
+        <div class="pw-price"><span data-plan-price="government">…</span><sub>/mo</sub></div>
+        <div class="pw-desc">For ministries, parliaments &amp; public agencies.</div>
         <ul class="pw-features">
           <li>Unlimited everything</li>
           <li>Legislative system integration</li>
@@ -2587,7 +2611,7 @@ function autoConfirmAndLaunch() {
           <li>Dedicated AI specialist</li>
           <li>SLA: 99.9% uptime</li>
         </ul>
-        <button class="pw-btn sec" onclick="openStripeCheckout('https://buy.stripe.com/6oU8wPdFo4vjfTta7w1oI09')">Get Started &#x2192;</button>
+        <button class="pw-btn sec" onclick="startPlanCheckout('government')">Get Started &#x2192;</button>
       </div>
 
       <div class="pw-card">
