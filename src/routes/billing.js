@@ -6,10 +6,14 @@ const { logger } = require('../utils/logger');
 const { audit }  = require('../utils/audit');
 const { authenticate } = require('../middleware/authMiddleware');
 
-// Only plans whose price ID is set are sold. A missing ID can never collide with another plan.
+// Each STRIPE_PRICE_* variable may hold a price ID (price_...) or a product ID (prod_...).
+// A product ID uses that product's default price. Plans are matched by price AND product, so subscribers
+// on an older price of the same product still activate. A missing variable can never collide with another plan.
+const PLAN_DEFS = [['solo', 'STRIPE_PRICE_SOLO', 'Solo Practitioner', 50], ['firm', 'STRIPE_PRICE_FIRM', 'Law Firm', 0], ['government', 'STRIPE_PRICE_GOVERNMENT', 'Government', 0]]; // limit 0 = unlimited
 const PLAN_MAP = {};
-[['STRIPE_PRICE_SOLO', 'Solo Practitioner', 50], ['STRIPE_PRICE_FIRM', 'Law Firm', 0], ['STRIPE_PRICE_GOVERNMENT', 'Government', 0]] // limit 0 = unlimited
-  .forEach(([env, name, limit]) => { if (process.env[env]) PLAN_MAP[process.env[env]] = { name, limit }; });
+const resolvedPrice = {};      // plan key -> the price ID sold today
+let plansResolvedAt = 0;
+const planFor = (price) => PLAN_MAP[price?.id] || PLAN_MAP[price?.product] || null;
 
 // Billing is "ready" only when the key, the webhook secret and all three prices are set.
 // Anything less and checkout refuses (503) instead of selling a plan the webhook cannot activate.
@@ -19,23 +23,41 @@ if (!billingReady) logger.error('Stripe billing is NOT configured. Missing: ' + 
 else if (/^sk_test_/.test(process.env.STRIPE_SECRET_KEY)) logger.warn('Stripe is running with a TEST key. No real payments will be taken.');
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 
+async function ensurePlans() {
+  if (plansResolvedAt && Date.now() - plansResolvedAt < 10 * 60 * 1000) return;
+  for (const [key, env, name, limit] of PLAN_DEFS) {
+    const v = String(process.env[env]).trim();
+    const plan = { name, limit };
+    if (v.startsWith('prod_')) {
+      const prod = await stripe.products.retrieve(v);
+      const dp = typeof prod.default_price === 'string' ? prod.default_price : prod.default_price?.id;
+      if (!dp) throw Object.assign(new Error(`${env}: product ${v} has no default price. Open the product in Stripe and set one.`), { code: 'no_default_price' });
+      PLAN_MAP[v] = plan; PLAN_MAP[dp] = plan; resolvedPrice[key] = dp;
+    } else {
+      const pr = await stripe.prices.retrieve(v);
+      PLAN_MAP[pr.id] = plan; PLAN_MAP[pr.product] = plan; resolvedPrice[key] = pr.id;
+    }
+  }
+  plansResolvedAt = Date.now();
+}
+
 // ── PUBLIC PLAN PRICES (read from Stripe, so the site always shows the prices you configured) ──
-const PLAN_KEYS = [['solo', 'STRIPE_PRICE_SOLO'], ['firm', 'STRIPE_PRICE_FIRM'], ['government', 'STRIPE_PRICE_GOVERNMENT']];
 let plansCache = { at: 0, data: null };
 router.get('/plans', async (_req, res) => {
   if (!billingReady) return res.status(503).json({ error: 'Billing is not configured.' });
   try {
     if (!plansCache.data || Date.now() - plansCache.at > 10 * 60 * 1000) {
-      const data = await Promise.all(PLAN_KEYS.map(async ([key, env]) => {
-        const pr = await stripe.prices.retrieve(process.env[env]);
-        return { key, priceId: pr.id, name: PLAN_MAP[pr.id]?.name || key, amount: pr.unit_amount, currency: pr.currency, interval: pr.recurring?.interval || null, active: pr.active };
+      await ensurePlans();
+      const data = await Promise.all(PLAN_DEFS.map(async ([key, , name]) => {
+        const pr = await stripe.prices.retrieve(resolvedPrice[key]);
+        return { key, priceId: pr.id, name, amount: pr.unit_amount, currency: pr.currency, interval: pr.recurring?.interval || null, active: pr.active };
       }));
       plansCache = { at: Date.now(), data };
     }
     res.set('Cache-Control', 'public, max-age=300').json({ plans: plansCache.data.filter(p => p.active) });
   } catch (err) {
     // Log which variable failed (never its value) so a wrong ID is obvious in the Render logs.
-    logger.error(`Plans error: ${err.type || 'Error'} ${err.code || ''} ${err.message} (price vars: ${PLAN_KEYS.map(([k, e]) => `${e}=${String(process.env[e]).slice(0, 6)}...`).join(', ')})`);
+    logger.error(`Plans error: ${err.type || 'Error'} ${err.code || ''} ${err.message} (price vars: ${PLAN_DEFS.map(([, e]) => `${e}=${String(process.env[e]).slice(0, 6)}...`).join(', ')})`);
     res.status(502).json({ error: 'Could not load plans.', reason: err.code || err.type || 'unknown' });
   }
 });
@@ -44,7 +66,8 @@ router.get('/plans', async (_req, res) => {
 router.post('/checkout', authenticate, async (req, res) => {
   if (!billingReady) return res.status(503).json({ error: 'Payments are not available right now. Please contact support@corverxis.com.' });
   const { priceId } = req.body;
-  if (!PLAN_MAP[priceId]) return res.status(400).json({ error: 'Invalid plan.' });
+  try { await ensurePlans(); } catch (err) { logger.error('Checkout plans error: ' + err.message); return res.status(503).json({ error: 'Payments are not available right now. Please contact support@corverxis.com.' }); }
+  if (!Object.values(resolvedPrice).includes(priceId)) return res.status(400).json({ error: 'Invalid plan.' });
 
   try {
     const user = await prisma.user.findUnique({ where: { id: req.user.id } });
@@ -107,6 +130,7 @@ router.post('/webhook', async (req, res) => {
   });
 
   try {
+    await ensurePlans();
     switch (event.type) {
 
       case 'checkout.session.completed': {
@@ -121,8 +145,7 @@ router.post('/webhook', async (req, res) => {
         const userId    = found?.id;
         const subId     = session.subscription;
         const sub       = await stripe.subscriptions.retrieve(subId);
-        const priceId   = sub.items.data[0]?.price?.id;
-        const plan      = PLAN_MAP[priceId];
+        const plan      = planFor(sub.items.data[0]?.price);
 
         if (!userId) logger.error(`Checkout completed but no user matched (ref=${ref ? 'set' : 'none'}). Activate manually. session=${session.id}`);
         if (userId && plan) {
@@ -148,8 +171,7 @@ router.post('/webhook', async (req, res) => {
         const sub     = event.data.object;
         const user    = await prisma.user.findFirst({ where: { stripeSubscriptionId: sub.id } });
         if (user) {
-          const priceId = sub.items.data[0]?.price?.id;
-          const plan    = PLAN_MAP[priceId];
+          const plan    = planFor(sub.items.data[0]?.price);
           await prisma.user.update({
             where: { id: user.id },
             data: {
