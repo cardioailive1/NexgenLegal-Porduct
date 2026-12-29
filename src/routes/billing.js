@@ -6,16 +6,22 @@ const { logger } = require('../utils/logger');
 const { audit }  = require('../utils/audit');
 const { authenticate } = require('../middleware/authMiddleware');
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+// Only plans whose price ID is set are sold. A missing ID can never collide with another plan.
+const PLAN_MAP = {};
+[['STRIPE_PRICE_SOLO', 'Solo Practitioner', 50], ['STRIPE_PRICE_FIRM', 'Law Firm', 0], ['STRIPE_PRICE_GOVERNMENT', 'Government', 0]] // limit 0 = unlimited
+  .forEach(([env, name, limit]) => { if (process.env[env]) PLAN_MAP[process.env[env]] = { name, limit }; });
 
-const PLAN_MAP = {
-  [process.env.STRIPE_PRICE_SOLO]:       { name: 'Solo Practitioner', limit: 50 },
-  [process.env.STRIPE_PRICE_FIRM]:       { name: 'Law Firm',          limit: 0  }, // 0 = unlimited
-  [process.env.STRIPE_PRICE_GOVERNMENT]: { name: 'Government',        limit: 0  },
-};
+// Billing is "ready" only when the key, the webhook secret and all three prices are set.
+// Anything less and checkout refuses (503) instead of selling a plan the webhook cannot activate.
+const MISSING = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_SOLO', 'STRIPE_PRICE_FIRM', 'STRIPE_PRICE_GOVERNMENT'].filter(k => !process.env[k]);
+const billingReady = MISSING.length === 0;
+if (!billingReady) logger.error('Stripe billing is NOT configured. Missing: ' + MISSING.join(', ') + '. Checkout is disabled.');
+else if (/^sk_test_/.test(process.env.STRIPE_SECRET_KEY)) logger.warn('Stripe is running with a TEST key. No real payments will be taken.');
+const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 
 // ── CREATE CHECKOUT SESSION ───────────────────────────────────────
 router.post('/checkout', authenticate, async (req, res) => {
+  if (!billingReady) return res.status(503).json({ error: 'Payments are not available right now. Please contact support@corverxis.com.' });
   const { priceId } = req.body;
   if (!PLAN_MAP[priceId]) return res.status(400).json({ error: 'Invalid plan.' });
 
@@ -57,6 +63,7 @@ router.post('/checkout', authenticate, async (req, res) => {
 
 // ── STRIPE WEBHOOK (raw body required) ────────────────────────────
 router.post('/webhook', async (req, res) => {
+  if (!billingReady) return res.status(503).send('Billing not configured');
   const sig = req.headers['stripe-signature'];
   let event;
 
@@ -143,6 +150,16 @@ router.post('/webhook', async (req, res) => {
         break;
       }
 
+      case 'invoice.paid': {
+        // Renewal: the plan's monthly document allowance starts again.
+        const invoice = event.data.object;
+        if (invoice.billing_reason === 'subscription_cycle') {
+          const user = await prisma.user.findFirst({ where: { stripeCustomerId: invoice.customer } });
+          if (user) await prisma.user.update({ where: { id: user.id }, data: { docsUsed: 0 } });
+        }
+        break;
+      }
+
       case 'invoice.payment_failed': {
         const invoice = event.data.object;
         const user    = await prisma.user.findFirst({ where: { stripeCustomerId: invoice.customer } });
@@ -175,6 +192,7 @@ router.get('/status', authenticate, async (req, res) => {
 
 // ── CUSTOMER PORTAL (manage/cancel subscription) ──────────────────
 router.post('/portal', authenticate, async (req, res) => {
+  if (!stripe) return res.status(503).json({ error: 'Billing is not available right now.' });
   const user = await prisma.user.findUnique({ where: { id: req.user.id } });
   if (!user.stripeCustomerId) return res.status(400).json({ error: 'No subscription found.' });
   try {

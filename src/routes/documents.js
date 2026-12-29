@@ -25,6 +25,12 @@ router.post('/generate',
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
+    // Plan limit (0 = unlimited). Admins are exempt, as with the paywall.
+    const isAdmin = (req.user.email || '').toLowerCase() === 'tonywell@cardioailive.com';
+    if (!isAdmin && req.user.docsLimit > 0 && req.user.docsUsed >= req.user.docsLimit) {
+      return res.status(403).json({ error: `You have used all ${req.user.docsLimit} documents in your plan. Upgrade to continue.`, paywall: true, limitReached: true });
+    }
+
     const { docType, matter, jurisdiction, context, dataSource } = req.body;
     const systemPrompt = LDP_PROMPTS[docType];
     if (!systemPrompt) return res.status(400).json({ error: 'Unknown document type.' });
