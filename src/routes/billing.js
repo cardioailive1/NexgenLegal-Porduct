@@ -62,6 +62,14 @@ router.get('/plans', async (_req, res) => {
   }
 });
 
+// Where Stripe sends people back to. Uses FRONTEND_URL when it is a full URL, otherwise this request's own address.
+function siteUrl(req) {
+  const env = String(process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '');
+  if (/^https?:\/\//.test(env)) return env;
+  logger.warn('FRONTEND_URL is missing or not a full URL (needs https://). Using the request address instead.');
+  return `${req.protocol}://${req.get('host')}`;
+}
+
 // ── CREATE CHECKOUT SESSION ───────────────────────────────────────
 router.post('/checkout', authenticate, async (req, res) => {
   if (!billingReady) return res.status(503).json({ error: 'Payments are not available right now. Please contact support@corverxis.com.' });
@@ -87,8 +95,8 @@ router.post('/checkout', authenticate, async (req, res) => {
       customer:   customerId,
       mode:       'subscription',
       line_items: [{ price: priceId, quantity: 1 }],
-      success_url: `${process.env.FRONTEND_URL}/?payment=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url:  `${process.env.FRONTEND_URL}/?payment=cancelled`,
+      success_url: `${siteUrl(req)}/?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url:  `${siteUrl(req)}/?payment=cancelled`,
       client_reference_id: user.id,
       allow_promotion_codes: true,
       billing_address_collection: 'auto',
@@ -250,7 +258,7 @@ router.post('/portal', authenticate, async (req, res) => {
   try {
     const session = await stripe.billingPortal.sessions.create({
       customer:   user.stripeCustomerId,
-      return_url: process.env.FRONTEND_URL,
+      return_url: siteUrl(req),
     });
     res.json({ url: session.url });
   } catch (err) {
